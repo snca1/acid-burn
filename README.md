@@ -7,9 +7,9 @@ MX Bikes pack this is based on) on top of it. The photos don't do a justice as e
 
 | | |
 |---|---|
-| ![Cherry grove](screenshots/cherry-grove.jpg)<br>Cherry grove | ![Lake in a flower forest](screenshots/lake.jpg)<br>Lake in a flower forest |
+| ![Cherry grove](screenshots/cherry-grove.jpg)<br>Cherry grove | ![Lake](screenshots/lake.jpg)<br>Lake |
 | ![Water Effects](screenshots/underwater.jpg)<br>Water Effects | ![Kelp](screenshots/kelp.jpg)<br>Kelp |
-| ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores in the dark](screenshots/ores.jpg)<br>Glowing ores in the dark |
+| ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores](screenshots/ores.jpg)<br>Glowing ores |
 | ![The Nether](screenshots/nether.jpg)<br>The Nether | ![The End](screenshots/end.jpg)<br>The End |
 
 Taken in the game (Minecraft 26.4.1) with the default settings.
