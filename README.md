@@ -1,7 +1,7 @@
 # Acid Burn
 
 A shaderpack for Minecraft Java with **Iris**: a full lighting pack with the acid look of MXB Acid (the
-MX Bikes pack this is based on) on top of it.
+MX Bikes pack this is based on) on top of it. The photos don't do a justice as everything is animated, and I mean everything.
 
 ![Sunset over a cherry grove](screenshots/sunset.jpg)
 
