@@ -1,9 +1,9 @@
-# Acid Shader
+# AcidMC Shader
 
 A shaderpack for Minecraft Java with **Iris**: a full lighting pack with the acid look of MXB Acid (the
 MX Bikes pack) on top of it.
 
-**Install:** put `Acid Shader.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
+**Install:** put `AcidMC Shader.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
 Shader Packs. It needs a graphics card with OpenGL 4.3 (so no Macs). OptiFine can't run it. Made and played on Minecraft
 26.4.1 with Iris 1.12.5; older versions of both are untested.
 

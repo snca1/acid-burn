@@ -19,8 +19,8 @@ with tempfile.TemporaryDirectory() as t:
     r = subprocess.run([str(javac), "-proc:none", "--release", "21", "-Xlint:-options", "-d", t, f"@{args}", *src], capture_output=True, text=True)
     print((r.stdout + r.stderr)[-3000:]); r.check_returncode()
     out = ROOT / f"dist/acid-effects-{VERSION}+mc{mc}.jar"
-    meta = dict(schemaVersion=1, id="acid_effects", version=VERSION, name="Acid Effects", description="Tells shader packs which potion effects you have, and at what level. Made for Acid Shader. Changes nothing else.",
-        license="GPL-3.0-only", contact=dict(sources="https://github.com/snca1/acid-shader"), environment="client", mixins=["acid_effects.mixins.json"], depends=dict(minecraft=f"~{mc}", iris="*"))
+    meta = dict(schemaVersion=1, id="acid_effects", version=VERSION, name="Acid Effects", description="Tells shader packs which potion effects you have, and at what level. Made for AcidMC Shader. Changes nothing else.",
+        license="GPL-3.0-only", contact=dict(sources="https://github.com/snca1/acidmc-shader"), environment="client", mixins=["acid_effects.mixins.json"], depends=dict(minecraft=f"~{mc}", iris="*"))
     mix = dict(required=False, minVersion="0.8", package="acideffects.mixin", compatibilityLevel="JAVA_21", client=["IrisUniformsMixin"], injectors=dict(defaultRequire=0))
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nFabric-Mapping-Namespace: official\r\n\r\n")
