@@ -75,7 +75,7 @@ screen("VIBES", "Biome moods",
     num("auroras", 1.0, 0, 2, .1, "Northern lights", "At night in snowy places, and in the End."),
     ("vibeTime", "def", 8.0, [2.0, 4.0, 6.0, 8.0, 12.0, 20.0, 30.0], "Change over", "Seconds it takes one mood to turn into the next."))
 screen("POTIONS", "Potion effects",
-    num("potionEffects", 1.0, 0, 2, .1, "Potion effects", "Every potion effect changes what you see, more with its level, on top of the biome's mood. Needs the small mod Acid Effects: without it only night vision, blindness, darkness and invisibility are known."),
+    num("potionEffects", 1.0, 0, 2, .1, "Potion effects", "Every potion effect changes what you see, more with its level, on top of the biome's mood. Needs the small mod acidburn-helper: without it only night vision, blindness, darkness and invisibility are known."),
     num("potionGood", 1.0, 0, 1.5, .1, "Good effects", "Speed, strength, luck ... mostly make the world look better."),
     num("potionBad", 1.0, 0, 1.5, .1, "Harmful effects", "Poison, wither, nausea ... mostly make it harder to see."),
     num("potionPatterns", 1.0, 0, 2, .1, "Their patterns", "Each effect has a pattern of its own that rises, sinks, circles or streams through the edges of the view."),

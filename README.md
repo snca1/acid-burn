@@ -3,11 +3,23 @@
 A shaderpack for Minecraft Java with **Iris**: a full lighting pack with the acid look of MXB Acid (the
 MX Bikes pack) on top of it.
 
+![Sunset over a cherry grove](screenshots/sunset.jpg)
+
+| | |
+|---|---|
+| ![Cherry grove](screenshots/cherry-grove.jpg)<br>Cherry grove | ![Lake in a flower forest](screenshots/lake.jpg)<br>Lake in a flower forest |
+| ![Light coming through the surface](screenshots/underwater.jpg)<br>Light coming through the surface | ![Kelp](screenshots/kelp.jpg)<br>Kelp |
+| ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores in the dark](screenshots/ores.jpg)<br>Glowing ores in the dark |
+| ![The Nether](screenshots/nether.jpg)<br>The Nether | ![The End](screenshots/end.jpg)<br>The End |
+
+Taken in the game (Minecraft 26.4.1) with the default settings.
+
 **Install:** put `Acid Burn.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
 Shader Packs. It needs a graphics card with OpenGL 4.3 (so no Macs). OptiFine can't run it. Made and played on Minecraft
 26.4.1 with Iris 1.12.5; older versions of both are untested.
 
-For all the potion effects, also put `acid-effects-*.jar` into `mods` (Fabric, Minecraft 26.4.1; optional, see below).
+For all the potion effects, also put `acidburn-helper-*.jar` into `mods` beside Iris (optional, see below). One jar for
+Minecraft 1.20.1 and newer on Fabric or Quilt, and 1.21.1 and newer on NeoForge.
 
 Distant Horizons is supported: its far land and water get the same light, patterns, haze and reflections. It
 casts no shadows (it lies past the shadow map), and the pack draws its own clouds instead of its.
@@ -87,13 +99,17 @@ bends the picture's light and colours, a kind of waviness, and two colours that 
 up, within limits; the patterns of the two strongest show.
 
 Iris itself only tells shaders about night vision, blindness, darkness and invisibility. The small client mod in `mod/`
-(`dist/acid-effects-*.jar`, goes into `mods` beside Iris) passes on all of them with their levels, as `acidEffects0..9`.
+(`acidburn-helper-*.jar`, goes into `mods` beside Iris) passes on all of them with their levels, as `acidEffects0..9`.
 Without it the pack works as before, with those four at level I.
+
+The helper never refers to the game directly, so one jar fits many versions. It was started and checked with every effect on
+Fabric 26.4.1 and NeoForge 1.21.1 and 1.21.8, and with a stand-in for Iris on Fabric 1.21.6 and 1.21.11. It should work on the versions around those, from
+Minecraft 1.20.1 and Iris 1.7 on, but they are untested. If it can't read a version, it says so in the log and changes nothing.
 
 - Settings: Acid > Potion effects. "Try one" shows an effect without drinking anything.
 - What each effect does: the table in `tools/effects.py`. Their patterns and colours: `shaders/lib/effects.glsl`; the waves: `program/melt.glsl`.
 - After changing the table: `python tools/build.py`. After changing the *names* in it, or the mod, also
-  `python tools/build_mod.py <PrismLauncher folder> "<instance>"` (needs only Prism's own Java; made for Minecraft 26.4.1).
+  `python tools/build_mod.py <PrismLauncher folder> "<instance>"` (needs only Prism's own Java and jars).
 
 ## Licence
 
