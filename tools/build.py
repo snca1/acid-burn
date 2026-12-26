@@ -308,7 +308,7 @@ def pack():
     with zipfile.ZipFile(out / "Acid Shader.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(SH.rglob("*")):
             if f.is_file(): z.write(f, f.relative_to(ROOT).as_posix())
-        z.write(ROOT / "README.md", "README.md")
+        for n in ("README.md", "LICENSE"): z.write(ROOT / n, n)
 
 if __name__ == "__main__":
     effects.main(); settings(); properties(); wrappers(); pack()

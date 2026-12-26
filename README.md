@@ -94,3 +94,8 @@ Without it the pack works as before, with those four at level I.
 - What each effect does: the table in `tools/effects.py`. Their patterns and colours: `shaders/lib/effects.glsl`; the waves: `program/melt.glsl`.
 - After changing the table: `python tools/build.py`. After changing the *names* in it, or the mod, also
   `python tools/build_mod.py <PrismLauncher folder> "<instance>"` (needs only Prism's own Java; made for Minecraft 26.4.1).
+
+## Licence
+
+GNU General Public License, version 3 (`LICENSE`): you may use, change and share this, as long as what you share stays under the
+same licence and comes with its source.
