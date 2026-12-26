@@ -2,7 +2,7 @@
 
   settings table below -> shaders/lib/settings.glsl, the menus in shaders.properties, lang/en_us.lang
   PROGRAMS below       -> the small wrapper files in shaders/world0 (Overworld), world-1 (Nether), world1 (End)
-  shaders/             -> dist/AcidMC Shader.zip
+  shaders/             -> dist/Acid Burn.zip
 
 Edit shaders/program and shaders/lib by hand; never edit the generated files.
 """
@@ -305,7 +305,7 @@ def wrappers():
 
 def pack():
     out = ROOT / "dist"; out.mkdir(exist_ok=True)
-    with zipfile.ZipFile(out / "AcidMC Shader.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(out / "Acid Burn.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(SH.rglob("*")):
             if f.is_file(): z.write(f, f.relative_to(ROOT).as_posix())
         for n in ("README.md", "LICENSE"): z.write(ROOT / n, n)
