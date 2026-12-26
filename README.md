@@ -8,7 +8,7 @@ MX Bikes pack) on top of it.
 | | |
 |---|---|
 | ![Cherry grove](screenshots/cherry-grove.jpg)<br>Cherry grove | ![Lake in a flower forest](screenshots/lake.jpg)<br>Lake in a flower forest |
-| ![Light coming through the surface](screenshots/underwater.jpg)<br>Light coming through the surface | ![Kelp](screenshots/kelp.jpg)<br>Kelp |
+| ![Water Effects](screenshots/underwater.jpg)<br>Water Effects | ![Kelp](screenshots/kelp.jpg)<br>Kelp |
 | ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores in the dark](screenshots/ores.jpg)<br>Glowing ores in the dark |
 | ![The Nether](screenshots/nether.jpg)<br>The Nether | ![The End](screenshots/end.jpg)<br>The End |
 
