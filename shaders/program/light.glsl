@@ -24,14 +24,16 @@ void main() {
         vec4 around = vec4(0.0, 0.0, 0.0, 1.0);
         float n = 1.0;
 #ifdef CORNERS
-        // (the four half size values around, those at another depth counting little)
+        // (the mean of the 4 x 4 half size values around, of those on the same surface)
         around = vec4(0.0);
         n = 0.0;
-        float here = linearOf(z);
-        for (int i = 0; i < 4; ++i) {
-            vec2 at = uv + vec2((i & 1) * 2 - 1, (i >> 1) * 2 - 1) * pixelSize;
-            float w = 1.0 / (0.02 + abs(linearOf(depthAt(at)) - here) / here);
-            around += texture(colortex9, at) * w;
+        float off = 0.02 + 0.004 * length(pos);
+        ivec2 first = ivec2(floor(gl_FragCoord.xy * 0.5 - 0.5)) - 1, last = textureSize(colortex9, 0) - 1;
+        for (int i = 0; i < 16; ++i) {
+            ivec2 t = clamp(first + ivec2(i & 3, i >> 2), ivec2(0), last);
+            vec2 at = (vec2(t) * 2.0 + 0.5) * pixelSize;
+            float w = max(1.0 - abs(dot(worldOf(viewOf(at, depthAt(at))) - pos, s.flat_)) / off, 0.0) + 0.001;
+            around += texelFetch(colortex9, t, 0) * w;
             n += w;
         }
 #endif

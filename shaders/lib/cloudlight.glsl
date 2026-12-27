@@ -36,17 +36,17 @@ vec4 cloudsAlong(vec3 dir, int steps, float start, float extra, bool fine) {
         vec3 lit = sun * (exp(-deep) * ph + exp(-deep * 0.22) * phSoft * 0.45) * (1.0 - 0.6 * exp(-d * 6.0));
         lit += above * (0.35 + 0.65 * h);
         // mother of pearl: thin cloud splits the light by how much of it there is
-        float pearl = intensity * cloudColour * mix(exp(-deep * 0.8), 0.65 + 0.35 * exp(-deep * 0.45), min(cloudTrip, 1.0));
-        vec3 hue = rainbow(deep * 0.55 + d * 0.5 + c * 1.5 - flow * 0.03 + cloudTrip * (cloudHue * 0.6 + h * 0.35)) * 1.9;
-        hue = mix(hue, hue * hue * 0.70, 0.6 * min(cloudTrip, 1.0));  // (deeper colours)
-        lit *= mix(vec3(1.0), hue, clamp(pearl * (0.55 + 0.85 * cloudTrip), 0.0, 0.92));
-        lit *= 1.0 - 0.35 * min(cloudTrip, 1.0);  // (white hot, no colour would show)
+        float pearl = intensity * cloudColour * mix(exp(-deep * 0.8), 0.65 + 0.35 * exp(-deep * 0.45), min(cloudLife, 1.0));
+        vec3 hue = rainbow(deep * 0.55 + d * 0.5 + c * 1.5 - flow * 0.03 + cloudLife * (cloudHue * 0.6 + h * 0.35)) * 1.9;
+        hue = mix(hue, hue * hue * 0.70, 0.6 * min(cloudLife, 1.0));  // (deeper colours)
+        lit *= mix(vec3(1.0), hue, clamp(pearl * (0.55 + 0.85 * cloudLife), 0.0, 0.92));
+        lit *= 1.0 - 0.35 * min(cloudLife, 1.0);  // (white hot, no colour would show)
         // the pattern of the sky goes on in relief, and rings of colour stand in them around the sun
         // (and like marbled ink: soft dark lines run round every puff, following how thick it is)
-        lit *= 1.0 - 0.38 * min(intensity * cloudTrip, 1.5) * smoothstep(0.35, 1.0, sin(log2(deep + 0.15) * 5.5 + h * 3.0 - flow * 0.35 + cloudHue * 6.2832));
-        lit *= 1.0 + 0.9 * (cloudWave - 0.5) * min(intensity * cloudTrip, 1.5);
+        lit *= 1.0 - 0.38 * min(intensity * cloudLife, 1.5) * smoothstep(0.35, 1.0, sin(log2(deep + 0.15) * 5.5 + h * 3.0 - flow * 0.35 + cloudHue * 6.2832));
+        lit *= 1.0 + 0.9 * (cloudWave - 0.5) * min(intensity * cloudLife, 1.5);
         float away = acos(clamp(c, -1.0, 1.0));
-        lit *= mix(vec3(1.0), rainbow(away * 5.0 - flow * 0.05) * 1.8, clamp(0.65 * exp(-away * away * 7.0) * intensity * cloudTrip, 0.0, 0.8));
+        lit *= mix(vec3(1.0), rainbow(away * 5.0 - flow * 0.05) * 1.8, clamp(0.65 * exp(-away * away * 7.0) * intensity * cloudLife, 0.0, 0.8));
         float a = exp(-d * ds * 0.017);
         sum += through * (1.0 - a) * lit;
         through *= a;

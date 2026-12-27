@@ -15,7 +15,7 @@ vec2 breathAt(vec2 p, float t) {
 // The whole world, from your feet to the horizon: soft lumps a few blocks wide that fill and empty,
 // each a little after the next, while floors roll and walls lean; far away larger and wider, as small
 // moves don't show there. Never more than 0.1 block or so beside you, or walls would cut into the view.
-vec3 tripAt(vec3 pos) {
+vec3 lumpsAt(vec3 pos) {
     float k = min(intensity, 2.0) * worldBreath * vibeWarp;
     if (k <= 0.0) return vec3(0.0);
     vec3 p = pos + cameraPosition;
@@ -29,25 +29,26 @@ vec3 tripAt(vec3 pos) {
 }
 
 // Everything that moves the land: one smooth field for blocks, creatures and water, so that nothing
-// tears apart or floats: tripAt, and slow swells that leave the blocks around you alone.
+// tears apart or floats: lumpsAt, and slow swells that leave the blocks around you alone.
 vec3 swellAt(vec3 pos) {
-    vec3 trip = tripAt(pos);
+    vec3 moved = lumpsAt(pos);
     float k = min(intensity, 2.0) * groundBreath * smoothstep(5.0, 28.0, length(pos.xz));
 #ifdef DISTANT_HORIZONS
     float level = 1.0 - smoothstep(0.45, 0.78, max(length(pos.xz), abs(pos.y) + 12.0) / far);  // (where Distant Horizons' land takes over)
-    k *= level; trip *= level;
+    k *= level; moved *= level;
 #endif
-    if (k <= 0.0) return trip;
+    if (k <= 0.0) return moved;
     vec3 p = pos + cameraPosition;
     float t = flow * 0.6;
     float up = sin(p.x * 0.21 + 0.8 * sin(p.z * 0.13 + t * 0.5) + t) + sin(p.z * 0.18 - 0.7 * sin(p.x * 0.11 - t * 0.4) - t * 0.8);
     vec2 side = vec2(sin(p.y * 0.35 + p.z * 0.16 + t * 0.9), sin(p.y * 0.31 - p.x * 0.14 - t * 0.7));
-    return vec3(side.x * 0.14, up * 0.22, side.y * 0.14) * k + trip;
+    return vec3(side.x * 0.14, up * 0.22, side.y * 0.14) * k + moved;
 }
 
 // plants. pos: from the camera; centre: from here to the middle of the block; id: block.properties
 vec3 plantAt(vec3 pos, vec3 centre, int id) {
-    if (id < 10001 || id > 10005) return vec3(0.0);
+    bool fire = id == 10058 || id == 10059;
+    if ((id < 10001 || id > 10005) && !fire) return vec3(0.0);
     vec3 place = pos + cameraPosition;
     float k = min(intensity * plantBreath, 2.5);
     if (id == 10004) {
@@ -72,7 +73,7 @@ vec3 plantAt(vec3 pos, vec3 centre, int id) {
         o += vec2(sin(snake), cos(snake * 0.8 + 0.6)) * 0.07 * k;
         return vec3(o.x, 0.0, o.y);
     }
-    float size = id == 10001 ? 1.0 : 2.0;
+    float size = id == 10001 || fire ? 1.0 : 2.0;
     float h = clamp((0.5 - centre.y + (id == 10003 ? 1.0 : 0.0)) / size, 0.0, 1.0);
     vec3 root = place + vec3(centre.x, 0.0, centre.z);
     vec2 at = -centre.xz, o = vec2(0.8, 0.6) * sin(time * 1.6 + dot(root.xz, vec2(0.35, 0.21))) * h * h * size * 0.05;

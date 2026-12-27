@@ -147,8 +147,8 @@ float cloudThick(vec3 p, float extra, bool fine) {
     // the rows roll through themselves
     w.xz += intensity * 90.0 * vec2(sin(p.z * 0.0021 + flow * 0.21), sin(p.x * 0.0023 - flow * 0.17));
     // and curl over like marbled ink, the top going another way than the base
-    if (cloudTrip > 0.0) {
-        float much = min(intensity, 1.5) * cloudTrip;
+    if (cloudLife > 0.0) {
+        float much = min(intensity, 1.5) * cloudLife;
         vec2 k = w.xz * 0.0034;
         k += 0.9 * sin(k.yx * 1.3 + flow * vec2(0.09, -0.07));
         w.xz += much * (190.0 * vec2(sin(k.y * 1.9 + flow * 0.12), -sin(k.x * 1.7 - flow * 0.10)) + 200.0 * (h - 0.4) * vec2(cos(k.x + k.y + flow * 0.16), sin(k.x - k.y + flow * 0.13)));

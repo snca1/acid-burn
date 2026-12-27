@@ -27,7 +27,7 @@
 #define deathEffect_immortal 2
 
 const float shadowIntervalSize = 2.0;
-const float voxelDistance = 64.0;
+const float voxelDistance = BOX_FAR;
 const float shadowDistanceRenderMul = 1.0;
 const bool shadowHardwareFiltering1 = true;
 const bool shadowcolor0Nearest = false;
@@ -58,14 +58,14 @@ uniform sampler2D noisetex;
 #define deltaTime frameTime
 #define projectionMatrix gbufferProjection
 
-// The trip's own memory (buffer 0): program/state.glsl, ambient.glsl and exposure.glsl write it,
+// The pack's own memory (buffer 0): program/state.glsl, ambient.glsl and exposure.glsl write it,
 // everything reads it. It starts at 0 and keeps its values from frame to frame.
 #ifndef STATE_ACCESS
 #define STATE_ACCESS readonly
 #endif
-layout(std430, binding = 0) STATE_ACCESS buffer Trip {
+layout(std430, binding = 0) STATE_ACCESS buffer State {
     float flow;         // the effects' own clock
-    float intensity;    // every acid effect is multiplied by this
+    float intensity;    // every Acid Burn effect is multiplied by this
     float breath;       // one slow breath: in, a short hold, out (-1..1)
     float airLift;      // 0..1 on a long fall, settling after it
     float immortal;     // 1 from death to the respawn
@@ -93,7 +93,7 @@ layout(std430, binding = 0) STATE_ACCESS buffer Trip {
     vec4 vibeSelf;      // which place, seconds in it
     vec4 vibeNext[7];   // half way there: vibe follows this, and this follows the place
     // the potion effects on you (lib/effectlist.glsl)
-    vec4 fxDose[10];    // how strong each one is, 0..1, as it comes on and wears off
+    vec4 fxMuch[10];    // how strong each one is, 0..1, as it comes on and wears off
     vec4 fx[7];         // what they do together
     vec4 fxSlot[2];     // the two whose patterns show: which, how strong, how far it has moved
     vec4 fxLayer[8];    // and what those look like (four rows of the table each)
@@ -122,7 +122,7 @@ layout(std430, binding = 0) STATE_ACCESS buffer Trip {
 #define vibeMote (vec4(mix(vibe[5].rgb, fxInk, fxMotes / (fxMotes + vibe[5].a + 0.05)), vibe[5].a + fxMotes))         // the little lights: colour, how many
 #define vibeSpeed (vibe[6].w * exp2(fxSpeed))
 #include "/lib/effectlist.glsl"
-#define doseOf(i) (fxDose[(i) / 4][(i) % 4])
+#define effectOf(i) (fxMuch[(i) / 4][(i) % 4])
 #define fxInk (fx[0].rgb)          // their two colours, and how much of them
 #define fxDye (fx[0].a)
 #define fxInk2 (fx[1].rgb)
@@ -148,7 +148,7 @@ layout(std430, binding = 0) STATE_ACCESS buffer Trip {
 #define fxPattern (fx[6].w)
 #define fxPace (fxMore.x)
 #define splash (fxMore.y)
-// 1: no acid at all (Lighting only), so that fog and colours look like weather. 0: from the Subtle look up
+// 1: no effects at all (Lighting only), so that fog and colours look like weather. 0: from the Subtle look up
 #define natural (1.0 - smoothstep(0.0, 0.3, acid))
 
 // where every frame moves the picture by a part of a pixel (for TAA), in uv

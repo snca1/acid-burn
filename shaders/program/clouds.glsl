@@ -21,7 +21,7 @@ vec4 cloudsNow(vec2 uv) {
     float extra = 0.0;
     if (intensity * vibePattern * skyPattern > 0.0) {
         Pattern p = hyperSky(dir, 2.0 / (projectionMatrix[1][1] * resolution.y), flow);
-        extra = (waveOf(p.wave) - 0.5) * (0.28 + 0.14 * cloudTrip) * min(intensity * vibePattern * skyPattern, 1.5) * p.fine;
+        extra = (waveOf(p.wave) - 0.5) * (0.28 + 0.14 * cloudLife) * min(intensity * vibePattern * skyPattern, 1.5) * p.fine;
         cloudHue = p.hue;
         cloudWave = mix(0.5, waveOf(p.wave), min(vibePattern * skyPattern, 1.0) * p.fine);
     }

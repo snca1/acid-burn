@@ -1,5 +1,5 @@
 // lib/shadow.glsl: the sun's shadows, soft as real ones: sharp where a thing touches the ground,
-// blurred the farther its shadow falls. With the acid effects the blur differs for red, green
+// blurred the farther its shadow falls. With the Acid Burn effects the blur differs for red, green
 // and blue, so the soft edge comes apart into a rainbow. Stained glass colours the light; water
 // bunches it into caustics.
 #ifndef VSH
@@ -54,32 +54,38 @@ vec3 softShadow(vec3 pos, vec3 n, float turn, float sky) {
     float in_ = inShadowMap(clip);
     if (in_ <= 0.0) return vec3(beyond);
     float texel = shadowTexel(clip);
-    float facing = clamp(dot(n, lightDirection), 0.05, 1.0), slope = min(sqrt(1.0 - facing * facing) / facing, 4.0);
+    float facing = clamp(dot(n, lightDirection), 0.05, 1.0), slope = sqrt(1.0 - facing * facing) / facing;
     clip = shadowClipOf(pos + n * (0.02 + texel * 1.2));
     float metre = shadowMetre(), wideOf = abs(shadowProjection[0][0]);  // (to clip)
     float z = clip.z * 0.1 + 0.5;
+    // How the surface itself falls away in the map, for every look beside the middle one. Without it a wall that
+    // the sun only grazes finds itself in the way: stripes and bands with hard edges.
+    // (only toward the light: the other way the look would go under the floor the wall stands on)
+    vec3 tilt = mat3(shadowModelView) * n;
+    vec2 fall = -tilt.xy / facing / vec2(shadowProjection[0][0], shadowProjection[1][1]) * shadowProjection[2][2] * 0.1;
     float gap = 0.0, found = 0.0;
     for (int i = 0; i < 6; ++i) {
         float a = turn * 6.2831853 + float(i) * 2.39996;
-        vec2 p = clip.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * 0.45 * wideOf;
-        float d = z - texture(shadowtex0, p / shadowBend(p) * 0.5 + 0.5).r;
-        if (d > (0.05 + 0.2 * slope) * metre) { gap += d; found += 1.0; }
+        vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * 0.45 * wideOf, p = clip.xy + o;
+        float d = z + min(dot(o, fall), 0.0) - texture(shadowtex0, p / shadowBend(p) * 0.5 + 0.5).r;
+        if (d > (0.05 + 0.02 * slope) * metre) { gap += d; found += 1.0; }
     }
     float away = found > 0.0 ? gap / found / metre : 0.0;  // metres to what casts it
     float wide = clamp(away * 0.014, 0.004, 0.40) * shadowSoftness + texel * 0.8;
-    z -= (0.01 + min((texel + wide * 0.5) * slope * 0.5, 0.35)) * metre;
+    z -= (0.01 + min(texel * slope * 0.5, 0.35)) * metre;
     vec3 sum = vec3(0.0), all_ = vec3(0.0), dye = vec3(0.0);
     float dyed = 0.0, water = 0.0, deep = 0.0;
     float split = clamp(rainbowShadows * intensity, 0.0, 1.5);
     for (int i = 0; i < shadowSamples; ++i) {
         float g = (float(i) + 0.5) / float(shadowSamples), a = (turn + 0.37) * 6.2831853 + float(i) * 2.39996;
-        vec2 p = clip.xy + vec2(cos(a), sin(a)) * sqrt(g) * wide * (1.0 + 0.8 * split) * wideOf;
+        vec2 o = vec2(cos(a), sin(a)) * sqrt(g) * wide * (1.0 + 0.8 * split) * wideOf, p = clip.xy + o;
+        float at = z + min(dot(o, fall), 0.0);
         p = p / shadowBend(p) * 0.5 + 0.5;
         // red counts the outer samples more, blue the inner ones
         vec3 w = mix(vec3(1.0), vec3(smoothstep(0.1, 0.9, g), smoothstep(0.75, 0.25, abs(g - 0.45)), smoothstep(0.7, 0.1, g)) + 0.05, min(split, 1.0));
-        sum += texture(shadowtex1, vec3(p, z)) * w;
+        sum += texture(shadowtex1, vec3(p, at)) * w;
         all_ += w;
-        float over = z - texture(shadowtex0, p).r;
+        float over = at - texture(shadowtex0, p).r;
         if (over > 0.0) {
             vec4 t = texture(shadowcolor0, p);
             if (t.a > 0.6) { dye += t.rgb; dyed += 1.0; }

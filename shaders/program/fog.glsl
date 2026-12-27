@@ -52,7 +52,7 @@ vec4 shaftsAlong(vec3 dir, float dist) {
     float reach = min(dist, most), start = pixelNoise(), last = 0.0, c = dot(dir, sunUnderWater());
     // (strongest looking up toward the sun, but there from every side)
     // the murk's own light: the water's blue green, leaning to the place, with the oil's colours folded into it
-    float clean = 1.0 - 0.7 * min(2.0 * max(doseOf(FX_WATER_BREATHING), doseOf(FX_CONDUIT_POWER)), 1.0), murk = waterMurk * clean, through = 1.0;
+    float clean = 1.0 - 0.7 * min(2.0 * max(effectOf(FX_WATER_BREATHING), effectOf(FX_CONDUIT_POWER)), 1.0), murk = waterMurk * clean, through = 1.0;
     vec3 glow = mix(vec3(0.020, 0.088, 0.100), vibeMist * 0.085 / max(luminance(vibeMist), 0.1), 0.25 * vibeDye)
         * ((lightColor() * 0.4 + skyLight()) * (0.12 + 0.88 * eyeOpen()) + 0.035);
     float oily = clamp(oilFilm * intensity * 0.62, 0.0, 0.9);
@@ -98,7 +98,7 @@ vec3 beamAt(vec3 place) {
 #ifdef DIM_OVERWORLD
     vec2 g = beamOf(place);
     float n = smoothNoise(g * 0.0065 + flow * 0.01) + 0.4 * smoothNoise(g * 0.017 - flow * 0.013);
-    return cloudGate(place).rgb * mix(vec3(1.0), rainbow(n * 1.5 - flow * 0.02) * 1.9, clamp(0.95 * intensity * cloudColour * cloudTrip, 0.0, 0.85));
+    return cloudGate(place).rgb * mix(vec3(1.0), rainbow(n * 1.5 - flow * 0.02) * 1.9, clamp(0.95 * intensity * cloudColour * cloudLife, 0.0, 0.85));
 #else
     return vec3(1.0);
 #endif

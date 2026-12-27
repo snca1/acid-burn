@@ -17,8 +17,8 @@ flat out int id;
 
 // the colour a lamp's light has: its texture's own, unless the texture says little about it
 vec3 lampColour(int id) {
-    if (id == 10050) return vec3(1.0, 0.50, 0.16);
-    if (id == 10051) return vec3(0.12, 0.62, 1.0);
+    if (id == 10050 || id == 10058) return vec3(1.0, 0.50, 0.16);
+    if (id == 10051 || id == 10059) return vec3(0.12, 0.62, 1.0);
     if (id == 10052) return vec3(1.0, 0.08, 0.04);
     if (id == 10053) return vec3(0.75, 0.88, 1.0);
     if (id == 10054) return vec3(1.0, 0.66, 0.28);
@@ -41,6 +41,7 @@ void main() {
     tint = gl_Color;
     id = int(mc_Entity.x + 0.5);
     vec3 pos = (shadowModelViewInverse * (gl_ModelViewMatrix * gl_Vertex)).xyz;
+    bool fire = id == 10058 || id == 10059;
     bool terrain = renderStage == MC_RENDER_STAGE_TERRAIN_SOLID || renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT
         || renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED || renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT;
     vec3 go = swellAt(pos);
@@ -55,7 +56,7 @@ void main() {
             shines = int(at_midBlock.w + 0.5);
     #endif
             if (shines == 0 && (id == 10031 || id >= 10050 && id < 10060)) shines = 14;
-            bool through = id >= 10001 && id <= 10014;
+            bool through = id >= 10001 && id <= 10014 || fire;
             // (a full block has corners at its very edge, high up: a slab, a carpet or a fence has not)
             // (and of a ceiling only the lower side is ever drawn)
             bool full = (centre.y < -0.49 || gl_Normal.y < -0.5 && centre.y > 0.49) && abs(centre.x) > 0.49 && abs(centre.z) > 0.49;
@@ -76,6 +77,7 @@ void main() {
 #endif
     }
     gl_Position = vec4(shadowMapOf(shadowClipOf(pos + go)) * 2.0 - 1.0, 1.0);
+    if (fire) gl_Position = vec4(vec3(2.0), 1.0);  // (flames are light: they cast no shadow)
 }
 #endif
 #ifdef FSH

@@ -1,4 +1,4 @@
-// lib/effects.glsl: potion effects as part of the trip (program/finish.glsl). Each has a tiling of its own, of the
+// lib/effects.glsl: potion effects as part of the look (program/finish.glsl). Each has a tiling of its own, of the
 // same kind as the eyelid patterns, that never lies on top of the picture: it bends the picture's own light and
 // colours, comes to the surface here and there and sinks again, and moves the way the effect feels.
 // Which ones and how strong: program/state.glsl, from the table in lib/effectlist.glsl.

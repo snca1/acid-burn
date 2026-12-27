@@ -6,7 +6,7 @@
 #define READS_LAMPS
 #include "/lib/voxel.glsl"
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
-const ivec3 workGroups = ivec3(16, 8, 16);
+const ivec3 workGroups = PROBE_GROUPS;
 #ifdef PROBES
 #include "/lib/space.glsl"
 #include "/lib/hyper.glsl"
@@ -14,6 +14,14 @@ const ivec3 workGroups = ivec3(16, 8, 16);
 #include "/lib/shadow.glsl"
 #include "/lib/move.glsl"
 layout(rgba16f) uniform image3D probeImg;
+layout(std430, binding = 1) readonly buffer Found { uint found[]; };
+// Is there anything within 5 blocks? In the open air nothing asks a probe
+bool needed(ivec3 first) {
+    ivec3 at = first + boxCorner(), lo = foundFirst(), a = max(at - 5 >> 3, lo), b = min(at + 6 >> 3, lo + kFound - 1);
+    for (int z = a.z; z <= b.z; ++z) for (int y = a.y; y <= b.y; ++y) for (int x = a.x; x <= b.x; ++x)
+        if (found[foundCell(ivec3(x, y, z))] != 0u) return true;
+    return false;
+}
 
 // a ray through the box. false: it ran out
 bool follow(vec3 a, vec3 d, out ivec3 v, out vec3 n, out float t, out uint x) {
@@ -82,13 +90,27 @@ vec3 lightOn(vec3 q, ivec3 air, vec3 n, float turn) {
 
 void main() {
     ivec3 cell = ivec3(gl_GlobalInvocationID), world = cell + probeCorner(), first = world * 2 - boxCorner();
-    int own = -1;
-    for (int i = 0; i < 8; ++i) if (!isFull(voxelAt(first + offsetOf(i)))) { own = i; break; }
-    vec4 was[6];
-    for (int s = 0; s < 6; ++s) was[s] = imageLoad(probeImg, probeTexel(world, s));
     // (new in the box: what is kept here belongs to a place that has left it on the other side)
     ivec3 before = world - (ivec3(floor(previousCameraPosition * 0.5)) - kProbes / 2);
-    bool fresh = any(lessThan(before, ivec3(0))) || any(greaterThanEqual(before, kProbes)) || was[1].a < -0.5;
+    bool fresh = any(lessThan(before, ivec3(0))) || any(greaterThanEqual(before, kProbes));
+    float since = deltaTime;
+#if PROBE_TURNS > 1
+    // Far from you the probes take turns, or there would be millions of rays a frame
+    ivec3 off = abs(cell - kProbes / 2), part = world >> 2;
+    if (max(off.x, off.z) >= 32 || off.y >= 16) {
+        int turn = part.x + part.y * 5 + part.z * 3 + frameCounter;
+        if (turn - PROBE_TURNS * int(floor(float(turn) / float(PROBE_TURNS))) != 0) {
+            if (fresh) for (int s = 0; s < 6; ++s) imageStore(probeImg, probeTexel(world, s), vec4(0.0, 0.0, 0.0, s == 0 ? 0.0 : -1.0));
+            return;
+        }
+        since *= float(PROBE_TURNS);
+    }
+#endif
+    int own = -1;
+    if (needed(first)) for (int i = 0; i < 8; ++i) if (!isFull(voxelAt(first + offsetOf(i)))) { own = i; break; }
+    vec4 was[6];
+    for (int s = 0; s < 6; ++s) was[s] = imageLoad(probeImg, probeTexel(world, s));
+    fresh = fresh || was[1].a < -0.5;
     float age = fresh ? 0.0 : was[0].a;
     vec3 sum[6] = vec3[6](vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
     if (own >= 0) {
@@ -114,7 +136,7 @@ void main() {
             sum[0] += c * p.x; sum[1] += c * m.x; sum[2] += c * p.y; sum[3] += c * m.y; sum[4] += c * p.z; sum[5] += c * m.z;
         }
     }
-    float much = max(1.0 / (age + 1.0), 1.0 - exp(-deltaTime / probeSettle));
+    float much = max(1.0 / (age + 1.0), 1.0 - exp(-since / probeSettle));
     for (int s = 0; s < 6; ++s) {
         vec3 c = mix(fresh ? vec3(0.0) : was[s].rgb, sum[s] * 4.0 / float(probeRays), much);
         if (any(isnan(c)) || own < 0) c = vec3(0.0);

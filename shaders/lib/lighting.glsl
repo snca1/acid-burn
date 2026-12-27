@@ -275,10 +275,10 @@ vec3 throughAir(vec3 c, vec3 pos) {
 // water, lava, snow, blindness: around your own eyes
 vec3 throughEyes(vec3 c, float dist) {
     if (isEyeInWater == 1) {
-        vec3 k = vec3(0.24, 0.075, 0.055) * waterFog * (1.0 - 0.6 * min(2.0 * max(doseOf(FX_WATER_BREATHING), doseOf(FX_CONDUIT_POWER)), 1.0));
+        vec3 k = vec3(0.24, 0.075, 0.055) * waterFog * (1.0 - 0.6 * min(2.0 * max(effectOf(FX_WATER_BREATHING), effectOf(FX_CONDUIT_POWER)), 1.0));
         vec3 deep = vec3(0.012, 0.060, 0.070) * (lightColor() * 0.4 + skyLight()) * (0.15 + 0.85 * eyeOpen()) + vec3(0.0006, 0.002, 0.0025);
         c = c * exp(-dist * k) + deep * (1.0 - exp(-dist * k * 1.2));
-    } else if (isEyeInWater == 2) c = mix(vec3(2.2, 0.42, 0.05), c, exp(-dist * 2.0 * (1.0 - 0.9 * min(2.0 * doseOf(FX_FIRE_RESISTANCE), 1.0))));
+    } else if (isEyeInWater == 2) c = mix(vec3(2.2, 0.42, 0.05), c, exp(-dist * 2.0 * (1.0 - 0.9 * min(2.0 * effectOf(FX_FIRE_RESISTANCE), 1.0))));
     else if (isEyeInWater == 3) c = mix(vec3(0.55, 0.65, 0.8), c, exp(-dist * 1.5));
     float dark = max(blindness, darknessFactor);
     if (dark > 0.0) c *= mix(1.0, exp(-dist * 0.35), dark);

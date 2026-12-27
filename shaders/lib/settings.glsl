@@ -4,7 +4,7 @@
 #define surge 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 #define acidSpeed 1.0 // [0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 3.0]
 #define airBoost 0.6 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
-#define healthTrip 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
+#define healthBoost 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define patternStyle 0 // [0 1 2 3]
 #define groundPattern 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define skyPattern 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
@@ -80,6 +80,7 @@
 #define bounceStrength 0.7 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define shine 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define blockLight 0 // [0 1 2]
+#define lightDistance 64 // [32 48 64 96 128 192 256]
 #define COLOURED_LIGHT
 #define spreadReach 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0 5.0]
 #define spreadColour 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
@@ -117,7 +118,7 @@ const float sunPathRotation = -30.0; // [-60.0 -45.0 -30.0 -15.0 0.0 15.0 30.0 4
 #define waterRays 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 3.0]
 #define causticStrength 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define cloudAmount 0.45 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
-#define cloudTrip 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
+#define cloudLife 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 #define CLOUD_SHADOWS
 #define cloudShade 0.7 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 #define cloudScale 2 // [2 3 4]
@@ -295,6 +296,78 @@ const float set_worldBreath = float(worldBreath);
 #define tracerRate set_tracerRate
 #define tracers set_tracers
 #define worldBreath set_worldBreath
+#endif
+// the box of voxels (lib/voxel.glsl), by lightDistance
+#if lightDistance == 32
+#define BOX_SIZE ivec3(64, 64, 64)
+#define BOX_FAR 32.0
+#define LIST_MOST 127
+#define PROBE_TURNS 1
+#define SPREAD_TURNS 1
+#define SPREAD_GROUPS ivec3(8, 8, 8)
+#define FOUND_GROUPS ivec3(9, 9, 9)
+#define LIST_GROUPS ivec3(4, 4, 4)
+#define PROBE_GROUPS ivec3(8, 8, 8)
+#elif lightDistance == 48
+#define BOX_SIZE ivec3(96, 64, 96)
+#define BOX_FAR 48.0
+#define LIST_MOST 127
+#define PROBE_TURNS 1
+#define SPREAD_TURNS 1
+#define SPREAD_GROUPS ivec3(12, 8, 12)
+#define FOUND_GROUPS ivec3(13, 9, 13)
+#define LIST_GROUPS ivec3(6, 4, 6)
+#define PROBE_GROUPS ivec3(12, 8, 12)
+#elif lightDistance == 64
+#define BOX_SIZE ivec3(128, 64, 128)
+#define BOX_FAR 64.0
+#define LIST_MOST 127
+#define PROBE_TURNS 1
+#define SPREAD_TURNS 1
+#define SPREAD_GROUPS ivec3(16, 8, 16)
+#define FOUND_GROUPS ivec3(17, 9, 17)
+#define LIST_GROUPS ivec3(8, 4, 8)
+#define PROBE_GROUPS ivec3(16, 8, 16)
+#elif lightDistance == 96
+#define BOX_SIZE ivec3(192, 96, 192)
+#define BOX_FAR 96.0
+#define LIST_MOST 127
+#define PROBE_TURNS 4
+#define SPREAD_TURNS 2
+#define SPREAD_GROUPS ivec3(24, 12, 24)
+#define FOUND_GROUPS ivec3(25, 13, 25)
+#define LIST_GROUPS ivec3(12, 6, 12)
+#define PROBE_GROUPS ivec3(24, 12, 24)
+#elif lightDistance == 128
+#define BOX_SIZE ivec3(256, 128, 256)
+#define BOX_FAR 128.0
+#define LIST_MOST 63
+#define PROBE_TURNS 8
+#define SPREAD_TURNS 4
+#define SPREAD_GROUPS ivec3(32, 16, 32)
+#define FOUND_GROUPS ivec3(33, 17, 33)
+#define LIST_GROUPS ivec3(16, 8, 16)
+#define PROBE_GROUPS ivec3(32, 16, 32)
+#elif lightDistance == 192
+#define BOX_SIZE ivec3(384, 128, 384)
+#define BOX_FAR 192.0
+#define LIST_MOST 63
+#define PROBE_TURNS 12
+#define SPREAD_TURNS 8
+#define SPREAD_GROUPS ivec3(48, 16, 48)
+#define FOUND_GROUPS ivec3(49, 17, 49)
+#define LIST_GROUPS ivec3(24, 8, 24)
+#define PROBE_GROUPS ivec3(48, 16, 48)
+#elif lightDistance == 256
+#define BOX_SIZE ivec3(512, 128, 512)
+#define BOX_FAR 256.0
+#define LIST_MOST 63
+#define PROBE_TURNS 16
+#define SPREAD_TURNS 8
+#define SPREAD_GROUPS ivec3(64, 16, 64)
+#define FOUND_GROUPS ivec3(65, 17, 65)
+#define LIST_GROUPS ivec3(32, 8, 32)
+#define PROBE_GROUPS ivec3(64, 16, 64)
 #endif
 #ifdef PORTAL_FRACTAL
 #endif

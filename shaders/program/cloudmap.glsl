@@ -19,7 +19,7 @@ void main() {
     float t = exp(-sum * h * 0.045);
     // (where the cloud is thin the light comes apart, like at the rims of the clouds themselves)
     float rim = 4.0 * t * (1.0 - t);
-    o = vec4(t * mix(vec3(1.0), rainbow(t * 1.3 + g.x * 0.0007 - flow * 0.03) * 1.8, clamp(rim * 0.5 * intensity * cloudColour * cloudTrip, 0.0, 0.75)), t);
+    o = vec4(t * mix(vec3(1.0), rainbow(t * 1.3 + g.x * 0.0007 - flow * 0.03) * 1.8, clamp(rim * 0.5 * intensity * cloudColour * cloudLife, 0.0, 0.75)), t);
 #endif
     imageStore(cloudMapImg, i, o);
 }

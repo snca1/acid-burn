@@ -1,5 +1,5 @@
-// program/state.glsl (compute 1): the trip's state, once at the start of each frame
-// (lib/uniforms.glsl, "Trip"; from the [values] of MXB Acid's pack.ini).
+// program/state.glsl (compute 1): the pack's state, once at the start of each frame
+// (lib/uniforms.glsl, "State"; from the [values] of MXB Acid's pack.ini).
 #define STATE_ACCESS
 #define EFFECT_TABLE
 #include "/lib/uniforms.glsl"
@@ -24,24 +24,24 @@ void potions(float dt) {
         if (potionTry == i + 1) level = float(potionTryLevel);
         bool bad = i >= FX_FIRST_BAD && i != FX_OTHER_GOOD;
         // I: 45 %, II: 70 %, III: 83 %, IV: 91 % ...
-        float to = (1.0 - pow(0.55, level)) * potionEffects * (bad ? potionBad : potionGood), dose = fxDose[i / 4][i % 4];
-        if (!(dose >= 0.0)) dose = 0.0;
-        dose = follow(dose, to, 0.7, 1.0, dt);
-        if (dose < 0.002 && to <= 0.0) dose = 0.0;
-        fxDose[i / 4][i % 4] = dose;
-        if (dose <= 0.0) continue;
+        float to = (1.0 - pow(0.55, level)) * potionEffects * (bad ? potionBad : potionGood), now_ = fxMuch[i / 4][i % 4];
+        if (!(now_ >= 0.0)) now_ = 0.0;
+        now_ = follow(now_, to, 0.7, 1.0, dt);
+        if (now_ < 0.002 && to <= 0.0) now_ = 0.0;
+        fxMuch[i / 4][i % 4] = now_;
+        if (now_ <= 0.0) continue;
         int row = i * FX_ROWS;
         vec4 ink = effectTable[row], wave = effectTable[row + 9];
-        dye += vec4(ink.rgb, 1.0) * ink.a * dose;
-        dye2 += vec4(effectTable[row + 1].rgb, 1.0) * ink.a * dose;
-        left *= max(1.0 - ink.a * dose, 0.0);
-        for (int j = 2; j < 7; ++j) sum[j] += effectTable[row + j] * dose;
+        dye += vec4(ink.rgb, 1.0) * ink.a * now_;
+        dye2 += vec4(effectTable[row + 1].rgb, 1.0) * ink.a * now_;
+        left *= max(1.0 - ink.a * now_, 0.0);
+        for (int j = 2; j < 7; ++j) sum[j] += effectTable[row + j] * now_;
         // (which way it goes: as the stronger ones have it)
         int kind = int(wave.x);
-        waves[kind] += wave.y * dose; runs[kind] += wave.y * dose * wave.z;
+        waves[kind] += wave.y * now_; runs[kind] += wave.y * now_ * wave.z;
         if (to > 0.0) {
-            if (first < 0 || dose > fxDose[first / 4][first % 4]) { second = first; first = i; }
-            else if (second < 0 || dose > fxDose[second / 4][second % 4]) second = i;
+            if (first < 0 || now_ > fxMuch[first / 4][first % 4]) { second = first; first = i; }
+            else if (second < 0 || now_ > fxMuch[second / 4][second % 4]) second = i;
         }
     }
     // (many at once: they add up, but you can always still play)
@@ -68,7 +68,7 @@ void potions(float dt) {
             stays = is >= 0;
         }
         if (is < 0) { fxSlot[s] = vec4(0.0); continue; }
-        fxSlot[s].y = follow(fxSlot[s].y, stays ? fxDose[is / 4][is % 4] * potionPatterns : 0.0, 0.8, 0.6, dt);
+        fxSlot[s].y = follow(fxSlot[s].y, stays ? fxMuch[is / 4][is % 4] * potionPatterns : 0.0, 0.8, 0.6, dt);
         for (int j = 0; j < 4; ++j) fxLayer[s * 4 + j] = effectTable[is * FX_ROWS + (j < 2 ? j : j + 5)];
         float gone = fxSlot[s].z + fxLayer[s * 4 + 3].x * dt * acidSpeed;
         fxSlot[s].z = fxLayer[s * 4 + 2].x > 0.5 ? fract(gone) : gone;  // (the bands repeat after 1)
@@ -107,10 +107,10 @@ void main() {
         vibeSelf.xy = vec2(float(here), 0.0);
     }
     vibeSelf.y = min(vibeSelf.y + dt, 1e5);
-    float settled = biomeVibes * (0.75 + 0.25 * smoothstep(0.0, 90.0, vibeSelf.y)), trip = clamp(acid * 1.6, 0.0, 1.0);
-    // strong: what is part of the trip (how things move, patterns). calm: colours, fog and little lights, which a place
-    // has without any acid too (Lighting only)
-    float strong = settled * trip, calm = settled * max(trip, mix(0.85, 0.5, smoothstep(0.0, 0.35, acid)));
+    float settled = biomeVibes * (0.75 + 0.25 * smoothstep(0.0, 90.0, vibeSelf.y)), lively = clamp(acid * 1.6, 0.0, 1.0);
+    // strong: what is part of the effects (how things move, patterns). calm: colours, fog and little lights, which a place
+    // has without any effects too (Lighting only)
+    float strong = settled * lively, calm = settled * max(lively, mix(0.85, 0.5, smoothstep(0.0, 0.35, acid)));
 #ifdef DIM_OVERWORLD
     // (caves have no biome of their own, mostly: under ground, out of the light)
     float cave = smoothstep(56.0, 40.0, cameraPosition.y) * smoothstep(0.35, 0.0, float(eyeBrightnessSmooth.y) / 240.0);
@@ -119,7 +119,7 @@ void main() {
     float cave = 0.0;
 #endif
     // never quite the same twice: its colours, mist and lights come and go over a few minutes
-    float slow = vibeSelf.y * 0.045, tide = (sin(slow) * 0.6 + sin(slow * 0.43 + 1.7) * 0.4) * mix(0.4, 1.0, trip);
+    float slow = vibeSelf.y * 0.045, tide = (sin(slow) * 0.6 + sin(slow * 0.43 + 1.7) * 0.4) * mix(0.4, 1.0, lively);
     float ease_ = 1.0 - exp(-dt * 5.0 / vibeTime);
     if (!(vibe[4].x > 0.0)) ease_ = 1.0;  // (the very first frame)
     vec4 now[7];
@@ -129,7 +129,7 @@ void main() {
     now[0].rgb = mix(now[0].rgb, other, max(tide, 0.0) * 0.45);
     now[0].a = clamp(now[0].a * biomeColours * calm, 0.0, 0.95);
     now[1].a = clamp((now[1].a + 0.22 * tide) * strong, 0.0, 1.0);
-    // (without acid its mist is only a tint of what the light gives it)
+    // (without the effects its mist is only a tint of what the light gives it)
 #ifdef DIM_NETHER
     now[2].rgb = mix(now[2].rgb, vec3(luminance(now[2].rgb)), 0.20 * natural);
 #else
@@ -175,7 +175,7 @@ void main() {
     float weak = currentPlayerHealth >= 0.0 ? 1.0 - smoothstep(0.10, 0.45, currentPlayerHealth) : 0.0;
 
     intensity = acid * (1.0 - surge * 0.4 * (0.5 + 0.5 * sin(flow * 0.19) * cos(flow * 0.071)))
-        * (1.0 + airBoost * airLift) * (1.0 + healthTrip * weak);
+        * (1.0 + airBoost * airLift) * (1.0 + healthBoost * weak);
     breath = sin(flow * 0.9 + 0.5 * sin(flow * 0.9));
 
     stampClock += dt * float(immortal > 0.5 ? deathRate : tracerRate);

@@ -266,7 +266,7 @@ const vec4 vibeTable[196] = vec4[196](
     // deep: black and cyan, one very slow heart
     vec4(0.04, 0.44, 0.56, 0.9), vec4(0.05, 0.16, 0.36, 0.0), vec4(0.06, 0.34, 0.44, 0.011), vec4(0.0025, 0.003, 0.0, 0.0),
     vec4(1.6, 2.6, 1.8, 1.35), vec4(0.1, 0.9, 1.0, 0.6), vec4(0.02, 0.04, 0.02, 0.4),
-    // sulfur: acid yellow and green
+    // sulfur: sharp yellow and green
     vec4(0.9, 0.86, 0.12, 0.7), vec4(0.36, 0.72, 0.2, 0.5), vec4(0.72, 0.72, 0.22, 0.01), vec4(0.0025, 0.0025, 0.4, 0.0),
     vec4(1.4, 1.4, 1.6, 1.25), vec4(1.0, 0.95, 0.3, 0.7), vec4(0.08, 0.18, 0.05, 1.1),
     // nether: red and orange, embers going up

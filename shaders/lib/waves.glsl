@@ -1,5 +1,5 @@
 // lib/waves.glsl: the shape of the water's surface, as slopes. Realistic waves (many trains of them, each as fast as
-// water that long really runs, with sharp crests), and what the acid does to them: they breathe. The water stretches,
+// water that long really runs, with sharp crests), and what Acid Burn does to them: they breathe. The water stretches,
 // gathers, leans and heaves in slow lumps, like the patterns on the land. Here and there, now and then, it winds up into
 // a fractal of the Style's, whirls within whirls, and smooths out again.
 // Everything is worked out exactly, not measured between two places near each other in a noise texture: that showed

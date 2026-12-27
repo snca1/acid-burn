@@ -112,7 +112,7 @@ vec4 finished(vec2 uv) {
         // the place's own tint over everything; where its colours are greys, colour itself drains away
         vec3 ink = (vibeInk + vibeInk2) * 0.5, high = max(vibeInk, vibeInk2), low = min(vibeInk, vibeInk2);
         float grey = 1.0 - smoothstep(0.10, 0.35, max(max(high.r - low.r, high.g - low.g), high.b - low.b));
-        float k = vibeDye * (acid > 0.0 ? min(intensity, 1.0) : 0.6);  // (without acid: a soft grade)
+        float k = vibeDye * (acid > 0.0 ? min(intensity, 1.0) : 0.6);  // (without the effects: a soft grade)
         c *= mix(vec3(1.0), ink / max(luminance(ink), 0.05), k * 0.10);
         c = adjustSaturation(c, 1.0 - 0.75 * grey * k);
     }
