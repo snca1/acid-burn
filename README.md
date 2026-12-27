@@ -88,8 +88,6 @@ GPL-3.0 (see `LICENSE`): use, change and share it freely, as long as you share i
 Ideas, bug reports and fixes are welcome.
 
 - **Found a bug or have an idea?** Open an [issue](https://github.com/snca1/acid-burn/issues). A screenshot and your settings help a lot.
-- **Want to change something?** Fork the repo, make your change and open a pull request. Nobody can edit this repo directly:
-  I review every request and merge it myself.
+- **Want to change something?** Fork the repo, make your change and open a pull request. 
 
-To try your changes, put the whole repo folder in your `shaderpacks` folder, pick it in the game and press **R** to reload
-after each edit. Keep each pull request to one change, and add before and after screenshots if it changes how things look.
+The repo can be cloned and loaded like a release.
