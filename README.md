@@ -62,7 +62,8 @@ Click **Shader Pack Settings** in the same menu. These four matter most:
 - **Tracers**: rainbow afterimages that follow what moves
 - **Melting view**, stronger when you fall or get hurt
 - **Biome moods**: every biome has its own colours, fog and floating lights
-- **3D nether portals** that take the colours of the Nether biome they're in
+- **Living nether portals** you can see through, that ripple, bend what's behind them and take the colours of the Nether biome they're in
+- **End portals** that open onto a deep field of stars and tiny galaxies
 - **Potion effects** with their own patterns and colours
 - **Water** that ripples, reflects and breathes, with glowing light below
 - **Soft shadows**, coloured lamps, glowing ores and puddles

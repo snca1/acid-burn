@@ -67,6 +67,13 @@ void main() {
 #include "/lib/lighting.glsl"
 #endif
 uniform sampler2D gtexture, normals, specular;
+#if defined GB_BLOCK && !defined GB_LATE && defined PORTAL_FRACTAL
+#define END_PORTALS
+#define READS_VOXELS
+#include "/lib/voxel.glsl"
+#include "/lib/endportal.glsl"
+uniform int blockEntityId;
+#endif
 uniform vec4 entityColor;
 in vec2 uv, lm;
 in vec3 pos, nrm;
@@ -92,6 +99,28 @@ void main() {
     vec2 push = vec2(0.0);
     Pattern p = Pattern(0.0, 0.0, 0.5, 0.0);
 
+#ifdef END_PORTALS
+    if (blockEntityId == 10060 || blockEntityId == 10061) {
+        bool level = abs(flat_.y) > 0.5, alongX = abs(flat_.z) > 0.5;
+        vec3 dir = normalize(pos);
+        vec4 opening = endOpening(pos - flat_ * 0.1, blockEntityId == 10061, level, alongX);
+        float into = max(abs(dot(dir, flat_)), 0.12), ahead = level ? sign(dir.y) : sign(alongX ? dir.z : dir.x);
+        vec2 from = (level ? pos.xz : vec2(alongX ? pos.x : pos.z, pos.y)) - opening.xy, at = from;
+        vec2 way = (level ? dir.xz : vec2(alongX ? dir.x : dir.z, dir.y)) / into;
+        // its skin moves like a nether portal's, slower and only inward: the frame hides its sides
+        for (int i = 0; i < 3; ++i) at = from + way * clamp(0.15 * portalWave + skinAt(at, opening.zw) * ahead, 0.0, 0.5);
+        at = clamp(at, -opening.zw * 0.9995, opening.zw * 0.9995);
+        vec2 slope = skinSlope(at, opening.zw) * ahead;
+        vec3 light = endPortalAt(at, opening.zw, way + slope * 1.2) * portalGlow;
+        light *= 1.0 + clamp(dot(slope, vec2(0.6, 1.0)), -0.4, 0.8);
+        light += vec3(0.02, 0.11, 0.10) * dot(slope, slope) * 0.25 * portalGlow;  // (a sheen on its folds)
+        outColour = vec4(pow(light, vec3(1.0 / 2.2)), 1.0);
+        outShape = vec4(octOf(flat_), pack2(octOf(flat_)), pack2(vec2(0.0)));
+        outPattern = vec4(0.0, 0.0, 0.5, 0.0);
+        outMatter = vec4(0.1, 0.02, 1.0, float(MAT_MOVING) / 255.0);
+        return;
+    }
+#endif
 #ifndef GB_BASIC
     bool plant = what.x >= 10001 && what.x <= 10005;
     if (!gl_FrontFacing && plant) n = -n;

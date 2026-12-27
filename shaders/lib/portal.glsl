@@ -4,42 +4,8 @@
 // smaller and denser toward every edge. They meet eight to a corner ({4, 8}): the fewest, above the flat four, for which
 // each one's right side always meets the next one's left, and its top the next one's bottom, as in the plain tiling.
 // The colours are the place's in the Nether (portalHue, from program/state.glsl), the texture's own elsewhere.
+#include "/lib/openings.glsl"
 #define PORTAL_LAYERS 24  // how many layers the depth has
-const float squareHalf = 0.76428;             // from a square's middle to its side; next, what one square's step does
-const float stepCh = 2.41421356, stepSh = 2.19736823, sideTanh = 0.64359425;
-
-vec2 sinC(vec2 z) { float a = exp(z.y), b = 1.0 / a; return 0.5 * vec2(sin(z.x) * (a + b), cos(z.x) * (a - b)); }
-vec2 cosC(vec2 z) { float a = exp(z.y), b = 1.0 / a; return 0.5 * vec2(cos(z.x) * (a + b), -sin(z.x) * (a - b)); }
-// at: from the opening's middle; size: half the opening, the short way first. Where that is in the upper half plane; the middle is (0, 1)
-vec2 halfPlaneOf(vec2 at, vec2 size) {
-    const float pi = 3.14159265;
-    float q = exp(-2.0 * pi * size.y / size.x);
-    vec2 z = 0.5 * pi * vec2(at.x, at.y + size.y) / size.x;
-    vec2 over = 2.0 * pow(q, 0.25) * (sinC(z) - q * q * sinC(3.0 * z));
-    vec2 under = vec2(1.0, 0.0) - 2.0 * q * cosC(2.0 * z);
-    return vec2(dot(over, under), over.y * under.x - over.x * under.y) / dot(under, under);
-}
-// a place of the half plane, moved by a step of the plane, as a place in the texture (0..1 both ways, copies times)
-vec2 squareAt(vec2 u, vec2 by, bool turned, float copies) {
-    float d = dot(u, u);
-    vec3 x = vec3(2.0 * u.x, d - 1.0, d + 1.0) / (2.0 * max(u.y, 1e-5));
-    if (turned) x = x.yxz;
-    float len = length(by);
-    if (len > 1e-5) {
-        vec2 way = by / len;
-        float along = dot(x.xy, way), s = sinh(len), c = cosh(len);
-        x = vec3(x.xy + way * (along * (c - 1.0) + x.z * s), x.z * c + along * s);
-    }
-    for (int i = 0; i < 16; ++i) {
-        vec2 a = abs(x.xy);
-        if (max(a.x, a.y) <= x.z * sideTanh) break;
-        if (a.x > a.y) x.xz = vec2(x.x * stepCh - sign(x.x) * x.z * stepSh, x.z * stepCh - a.x * stepSh);
-        else x.yz = vec2(x.y * stepCh - sign(x.y) * x.z * stepSh, x.z * stepCh - a.y * stepSh);
-    }
-    // (even steps along its middle lines, and the same along both of two sides that meet)
-    vec2 k = clamp(x.xy / x.z, -sideTanh, sideTanh);
-    return fract((0.5 + vec2(0.5, -0.5) * atanh(k) / squareHalf) * copies);
-}
 // the texture there. sprite: its middle and half its size in the atlas
 vec4 portalTexel(vec2 at, vec4 sprite, float lod) {
     vec2 edge = 0.5 * exp2(max(lod, 0.0)) / (2.0 * abs(sprite.zw) * vec2(textureSize(gtexture, 0)));
@@ -56,8 +22,26 @@ vec3 portalColour(vec3 c, float bright) {
     own = mix(own, portalHue[2].rgb, 0.7 * smoothstep(2.0, 4.0, bright)) * 0.42 * bright;
     return mix(c * 1.5, own, portalHue[1].a);
 }
+// What is behind: bent, blurred and with its colours pulled apart, like looking through something alive. bend: to where, in
+// the picture; blur: how far round it. Only what really is behind the portal counts, not its frame or your hand
+vec3 behindPortal(vec2 here, vec2 bend, float blur, float turn) {
+    vec3 sum = vec3(0.0), all_ = vec3(1e-4);
+    vec2 aspect = vec2(resolution.y / resolution.x, 1.0);
+    for (int i = 0; i < 14; ++i) {
+        float g = (float(i) + 0.5) / 14.0, a = (float(i) * 0.381966 + turn) * 6.2831853;
+        // (red goes less far than blue)
+        vec2 to = here + (bend * (0.65 + 0.70 * g) + vec2(cos(a), sin(a)) * sqrt(fract(g * 5.0 + 0.1)) * blur) * aspect;
+        to = 1.0 - abs(1.0 - abs(to));  // (past the picture's edge it is mirrored)
+        vec3 w = vec3(smoothstep(0.75, 0.0, g), smoothstep(0.55, 0.0, abs(g - 0.5)), smoothstep(0.25, 1.0, g));
+        w *= solidDepthAt(clamp(to, 0.0, 0.9999)) > gl_FragCoord.z ? 1.0 : 0.002;
+        sum += texture(colortex11, to).rgb * w;
+        all_ += w;
+    }
+    return sum / all_;
+}
 // at: across the opening from its middle, in blocks. size: half of it. lean: how far the look goes sideways for each step inward
-vec4 portalAt(vec2 at, vec2 size, vec2 lean, vec4 sprite) {
+// rgb: the swirls' own light, a: how much they hide. lens: which way they bend the light behind them, and how much of them is here
+vec4 portalAt(vec2 at, vec2 size, vec2 lean, vec4 sprite, out vec2 lens) {
     bool turned = size.x > size.y;
     vec2 u = turned ? halfPlaneOf(at.yx, size.yx) : halfPlaneOf(at, size);
     vec2 ux = dFdx(u), uy = dFdy(u);
@@ -106,5 +90,9 @@ vec4 portalAt(vec2 at, vec2 size, vec2 lean, vec4 sprite) {
     col = mix(deep + col * 0.06, col, top);
     col *= 1.0 + clamp(raised / mean, -1.0, 1.0) * 0.45;
     col += col * light * 0.5;  // the swirls glow
-    return vec4(max(col, vec3(0.0)) * portalGlow, mix(0.80, 0.97, max(top, 1.0 - open)));
+    float solid = smoothstep(0.45, 1.25, bright);
+    lens = vec2(clamp(raised / mean, -1.0, 1.0), solid);
+    // (the swirls stay solid; the depth between them opens)
+    float shut = mix(0.80 + 0.17 * (1.0 - open), 0.06 + 0.42 * (1.0 - open), portalClear);
+    return vec4(max(col, vec3(0.0)) * portalGlow, mix(shut, 0.97, solid));
 }

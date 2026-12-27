@@ -45,6 +45,22 @@ vec3 swellAt(vec3 pos) {
     return vec3(side.x * 0.14, up * 0.22, side.y * 0.14) * k + moved;
 }
 
+// The skin of a nether portal: how far it stands out of its frame. at: from the opening's middle, in blocks; size: half the
+// opening. Not like a plant, that bends from its root: it is held all round, breathes in the middle, and rings run
+// out from a heart that wanders
+float skinAt(vec2 at, vec2 size) {
+    vec2 q = clamp(at / size, -1.0, 1.0), hold = 1.0 - q * q;
+    float t = flow * 1.3, lung = sin(t * 0.8 + 0.6 * sin(t * 0.8));
+    vec2 heart = size * 0.35 * vec2(sin(t * 0.31), cos(t * 0.23 + 1.0)), away = at - heart;
+    float r = sqrt(dot(away, away) + 0.12);  // (round at the heart, or it would have a point there)
+    float h = 0.45 * lung + 0.42 * sin(r * 3.4 - t * 2.1) * exp(-r * 0.25) + 0.30 * sin(at.x * 1.9 + 0.8 * sin(at.y * 1.1 + t * 0.6) + t * 0.9) * sin(at.y * 1.6 - t * 0.7);
+    return h * sqrt(max(hold.x * hold.y, 0.0)) * hold.x * hold.y * 0.31 * min(0.6 + 0.2 * min(size.x, size.y), 1.3) * portalWave;
+}
+vec2 skinSlope(vec2 at, vec2 size) {
+    const float e = 0.03;
+    return vec2(skinAt(at + vec2(e, 0.0), size) - skinAt(at - vec2(e, 0.0), size), skinAt(at + vec2(0.0, e), size) - skinAt(at - vec2(0.0, e), size)) / (2.0 * e);
+}
+
 // plants. pos: from the camera; centre: from here to the middle of the block; id: block.properties
 vec3 plantAt(vec3 pos, vec3 centre, int id) {
     bool fire = id == 10058 || id == 10059;
