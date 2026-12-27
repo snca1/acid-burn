@@ -12,7 +12,20 @@ MX Bikes pack this is based on) on top of it. The photos don't do a justice as e
 | ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores](screenshots/ores.jpg)<br>Glowing ores |
 | ![The Nether](screenshots/nether.jpg)<br>The Nether | ![The End](screenshots/end.jpg)<br>The End |
 
-Taken in the game with the default settings.
+Taken in the game with **Look** on Acid.
+
+### Every look
+
+The same pack with **Look** changed, from the full trip down to only the lighting (the Ultra profile):
+
+| | |
+|---|---|
+| ![Badlands, Tracers](screenshots/look-tracers.jpg)<br>Badlands, **Tracers** | ![Badlands, Melting](screenshots/look-melting.jpg)<br>Badlands, **Melting** |
+| ![Bamboo jungle, Intense](screenshots/look-intense.jpg)<br>Bamboo jungle, **Intense** | ![Frozen sunset, Dreamy](screenshots/look-dreamy.jpg)<br>Frozen sunset, **Dreamy** |
+| ![Soul sand valley, Acid](screenshots/soul-valley.jpg)<br>Soul sand valley, **Acid** | ![End city, Acid](screenshots/end-city.jpg)<br>End city, **Acid** |
+| ![Pale garden, Subtle](screenshots/pale-garden.jpg)<br>Pale garden, **Subtle** | ![Ice caves, Subtle](screenshots/ice-caves.jpg)<br>Ice caves, **Subtle** |
+| ![Sulfur caves, Lighting only](screenshots/sulfur-caves.jpg)<br>Sulfur caves, **Lighting only** | ![Dappled forest, Lighting only](screenshots/dappled-forest.jpg)<br>Dappled forest, **Lighting only** |
+| ![Ice spikes, Lighting only](screenshots/ice-spikes.jpg)<br>Ice spikes, **Lighting only** | ![Village at night, Lighting only](screenshots/village-night.jpg)<br>Village at night, **Lighting only** |
 
 **Install:** put `Acid Burn.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
 Shader Packs.
