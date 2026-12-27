@@ -43,7 +43,7 @@ def cint(name, d, vals, label, c=""): return (name, "const int", d, vals, label,
 def cflt(name, d, vals, label, c=""): return (name, "const float", d, vals, label, c)
 
 LOOK_NAMES = ["Lighting only", "Subtle", "Acid", "Dreamy", "Tracers", "Melting", "Intense"]
-OPTS.append(("lookPreset", "def", 2, dict(enumerate(LOOK_NAMES))))
+OPTS.append(("lookPreset", "def", 1, dict(enumerate(LOOK_NAMES))))
 LANG += ["option.lookPreset=Look", "option.lookPreset.comment=How it looks, not how fast it runs. The sliders still work on top of it. Acid: exactly what the sliders say. Lighting only: every acid effect off, whatever Intensity says."] + [f"value.lookPreset.{i}={t}" for i, t in enumerate(LOOK_NAMES)]
 screen("ACID", "Acid",
     num("acid", 1.0, 0, 2, .05, "Intensity", "How strong the whole acid look is. 0: only the lighting is left."),
@@ -121,7 +121,6 @@ screen("LIGHT", "Light",
     num("skyStrength", 1.0, 0, 3, .1, "Sky light"),
     num("torchStrength", 1.0, 0, 3, .1, "Block light"),
     num("caveLight", 1.0, 0, 5, .25, "Darkest light", "How much you can see where no light reaches."),
-    flag("COLOURED_LIGHT", True, "Coloured block light", "Every light source shines in its own texture's colour and spreads round corners (within 64 blocks)."),
     flag("HAND_LIGHT", True, "Held light", "Torches light the way in your hand."),
     num("glowStrength", 1.0, 0, 3, .1, "Glowing blocks"),
     flag("GLOWING_ORES", True, "Glowing ores", "Ores glow softly in their own colours in the dark."),
@@ -131,7 +130,28 @@ screen("LIGHT", "Light",
     ints("cornerSamples", 9, [4, 6, 9, 12, 16], "Occlusion samples"),
     num("bounceStrength", 0.7, 0, 2, .1, "Bounced light", "Lit surfaces colour what stands near them."),
     num("shine", 1.0, 0, 2, .1, "Highlights"),
-    sub=("SHADOWS", "SURFACES", "UNDERWATER"))
+    sub=("BLOCKLIGHT", "SHADOWS", "SURFACES", "UNDERWATER"))
+LIGHTS = {0: "Spread", 1: "Voxel rays", 2: "Voxel probes"}
+screen("BLOCKLIGHT", "Block light",
+    pick("blockLight", 0, LIGHTS, "Kind of block light", "Spread: fastest, soft, goes round corners, but casts no shadows. Voxel rays: lamps cast hard shadows. Costs more the larger your screen is. Voxel probes: light bounces between blocks and lava glows from far away, with or without hard shadows. The slowest. All of it within 64 blocks (32 up and down)."),
+    flag("COLOURED_LIGHT", True, "Coloured block light", "Every light source shines in its own texture's colour. All three kinds need it. Off: the game's own block light."),
+    sub=("LIGHTSPREAD", "LIGHTRAYS", "LIGHTPROBES"))
+screen("LIGHTSPREAD", "Spread",
+    ("spreadReach", "def", 1.0, [.25, .5, .75, 1.0, 1.5, 2.0, 3.0, 5.0], "Reach", "How far a lamp's colour carries before it thins out."),
+    num("spreadColour", 1.0, 0, 2, .1, "Colourfulness", "0: white light."))
+screen("LIGHTRAYS", "Voxel rays",
+    ints("rayLamps", 3, [1, 2, 3], "Lamps with shadows", "How many lamps cast shadows on the same spot. Fewer: faster. All other lamps still give soft light."),
+    num("raySoftness", 0.5, 0, 1, .1, "Shadow softness", "0: as sharp as a knife. Softer edges can show a little grain. Smoothest with Temporal anti-aliasing on."),
+    num("rayShadow", 1.0, 0, 1, .1, "Shadow strength"),
+    num("rayFill", 0.2, 0, .6, .05, "Light in the shadows", "Only for Voxel rays: with Voxel probes, bounced light fills the shadows."))
+screen("LIGHTPROBES", "Voxel probes",
+    flag("PROBE_SHADOWS", True, "Hard lamp shadows", "Adds the shadows of Voxel rays, with the settings on that page. Off: soft light only, and faster."),
+    num("probeStrength", 1.0, 0, 3, .1, "Bounced light"),
+    num("probeSun", 1.0, 0, 2, .1, "Sunlight bounce", "How much sunlight comes in through doors and windows and lights the room."),
+    num("probeGlow", 1.0, 0, 3, .1, "Far glow", "Lava lakes and large groups of glowing blocks light the land far beyond the game's 15 blocks."),
+    ints("probeRays", 8, [4, 8, 16, 32], "Rays", "For each probe, every frame. More: steadier light, slower."),
+    ints("probeReach", 48, [16, 24, 32, 48, 64], "Reach", "Blocks a ray goes. Shorter: faster."),
+    ("probeSettle", "def", 0.7, [.2, .4, .7, 1.0, 1.5, 2.5], "Settling time", "Seconds light takes to follow a change. Longer: steadier."))
 screen("SHADOWS", "Shadows",
     flag("SHADOWS", True, "Sun shadows", "Off, together with Coloured block light, saves the most on a slow computer: the world is then drawn once, not twice."),
     flag("ENTITY_SHADOWS", True, "Shadows of mobs"),
@@ -194,19 +214,19 @@ screen("COLOUR", "Colour",
     num("contrast", 1.0, .7, 1.4, .05, "Contrast"),
     ints("whitePoint", 6500, list(range(3500, 9501, 500)), "White balance"))
 
-also("PERFORMANCE", "Performance", "SHADOWS", "shadowMapResolution", "shadowDistance", "shadowSamples", "ENTITY_SHADOWS", "COLOURED_LIGHT", "CORNERS", "cornerSamples",
+also("PERFORMANCE", "Performance", "SHADOWS", "shadowMapResolution", "shadowDistance", "shadowSamples", "ENTITY_SHADOWS", "COLOURED_LIGHT", "blockLight", "CORNERS", "cornerSamples",
     "REFLECTIONS", "reflectionSteps", "cloudScale", "cloudSteps", "fogScale", "fogSteps", "BLOOM", "TRACER_DETAIL", "TAA", "FAST_TAA", "fringeSamples", "blurSamples")
 
 # How fast, and nothing about the look. Every profile sets the same options, so that Iris can tell which one is on.
 # (High is what the settings start with: nothing in it may differ from the table above)
-QUALITY = ["SHADOWS", "shadowMapResolution", "shadowDistance", "shadowSamples", "ENTITY_SHADOWS", "COLOURED_LIGHT", "CORNERS", "cornerSamples", "REFLECTIONS", "reflectionSteps", "cloudScale", "cloudSteps", "fogScale", "fogSteps", "BLOOM", "TRACER_DETAIL", "TAA", "FAST_TAA", "fringeSamples", "blurSamples"]
+QUALITY = ["SHADOWS", "shadowMapResolution", "shadowDistance", "shadowSamples", "ENTITY_SHADOWS", "COLOURED_LIGHT", "blockLight", "CORNERS", "cornerSamples", "REFLECTIONS", "reflectionSteps", "cloudScale", "cloudSteps", "fogScale", "fogSteps", "BLOOM", "TRACER_DETAIL", "TAA", "FAST_TAA", "fringeSamples", "blurSamples"]
 PROFILES = [(k, t, dict(zip(QUALITY, v))) for k, t, *v in [
-    ("POTATO",    "Potato",    False, 1024,  64.0,  4, False, False, False,  4, False,  8, 4,  8, 4,  4, False, False, False, True,  3,  8),
-    ("LOW",       "Low",       True,  1024,  64.0,  4, False, False, True,   4, False,  8, 4, 12, 4,  6, True,  False, True, True,   3,  8),
-    ("MEDIUM",    "Medium",    True,  2048,  96.0,  8, True,  True,  True,   6, True,  12, 3, 20, 3,  8, True,  True,  True, True,   5, 12),
-    ("HIGH",      "High",      True,  3072, 128.0, 12, True,  True,  True,   9, True,  20, 2, 28, 2, 12, True,  True,  True, False,  7, 20),
-    ("VERY_HIGH", "Very high", True,  4096, 160.0, 16, True,  True,  True,  12, True,  28, 2, 36, 2, 16, True,  True,  True, False,  9, 20),
-    ("ULTRA",     "Ultra",     True,  6144, 192.0, 24, True,  True,  True,  16, True,  36, 2, 48, 2, 24, True,  True,  True, False, 13, 28)]]
+    ("POTATO",    "Potato",    False, 1024, 64.0, 4, False, False, 0, False, 4, False, 8, 4, 8, 4, 4, False, False, False, True, 3, 8),
+    ("LOW",       "Low",       True, 1024, 64.0, 4, False, False, 0, True, 4, False, 8, 4, 12, 4, 6, True, False, True, True, 3, 8),
+    ("MEDIUM",    "Medium",    True, 2048, 96.0, 8, True, True, 0, True, 6, True, 12, 3, 20, 3, 8, True, True, True, True, 5, 12),
+    ("HIGH",      "High",      True, 3072, 128.0, 12, True, True, 0, True, 9, True, 20, 2, 28, 2, 12, True, True, True, False, 7, 20),
+    ("VERY_HIGH", "Very high", True, 4096, 160.0, 16, True, True, 0, True, 12, True, 28, 2, 36, 2, 16, True, True, True, False, 9, 20),
+    ("ULTRA",     "Ultra",     True, 6144, 192.0, 24, True, True, 2, True, 16, True, 36, 2, 48, 2, 24, True, True, True, False, 13, 28)]]
 
 # The look, and nothing about speed: each multiplies the sliders, so those still work on top of it.
 LOOKS = [
@@ -278,7 +298,7 @@ P["gbuffers_water"] = ("water", (), VF); P["gbuffers_hand_water"] = ("water", ("
 P["dh_terrain"] = ("dh", (), VF); P["dh_water"] = ("dh", ("DH_WATER",), VF); P["dh_generic"] = ("dh", ("DH_GENERIC",), VF)
 P["shadow"] = ("shadow", (), VF)
 P["begin"] = ("state", (), ("csh",)); P["begin1"] = ("fractalclock", (), ("csh",)); P["begin2"] = ("fractal", (), ("csh",))
-P["shadowcomp"] = ("floodfill", (), ("csh",))
+P["shadowcomp"] = ("floodfill", (), ("csh",)); P["shadowcomp1"] = ("lamps", (), ("csh",)); P["shadowcomp2"] = ("probes", (), ("csh",))
 P["prepare"] = ("air", (), ("csh",)); P["prepare1"] = ("dome", (), ("csh",)); P["prepare2"] = ("ambient", (), ("csh",)); P["prepare3"] = ("cloudmap", (), ("csh",))
 P["deferred"] = ("clouds", (), VF); P["deferred1"] = ("corners", (), VF); P["deferred2"] = ("light", (), VF); P["deferred3"] = ("reflect", (), VF)
 P["composite"] = ("fog", (), VF); P["composite1"] = ("translucent", (), VF); P["composite2"] = ("taa", (), VF)

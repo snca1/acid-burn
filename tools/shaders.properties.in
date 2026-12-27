@@ -45,9 +45,16 @@ image.cloudMapImg=cloudMap RGBA RGBA16F HALF_FLOAT false false 256 256
 image.airImg=airMap RGBA RGBA16F HALF_FLOAT false false 256 256
 image.domeImg=dome RGBA RGBA16F HALF_FLOAT false false 256 256
 image.domeSoftImg=domeSoft RGBA RGBA16F HALF_FLOAT false false 64 64
-image.voxelImg=voxelMap RGBA RGBA8 UNSIGNED_BYTE true false 128 64 128
+image.voxelImg=voxelMap RED_INTEGER R32UI UNSIGNED_INT true false 128 64 128
 image.floodImgA=floodA RGBA RGBA16F HALF_FLOAT false false 128 64 128
 image.floodImgB=floodB RGBA RGBA16F HALF_FLOAT false false 128 64 128
+#if defined COLOURED_LIGHT && blockLight > 0
+image.lampsImgA=lampsA RGBA_INTEGER RGBA32UI UNSIGNED_INT false false 128 64 128
+image.lampsImgB=lampsB RGBA_INTEGER RGBA32UI UNSIGNED_INT false false 128 64 128
+#endif
+#if defined COLOURED_LIGHT && blockLight == 2
+image.probeImg=probeMap RGBA RGBA16F HALF_FLOAT false false 64 192 64
+#endif
 #if patternStyle == 3
 image.fractalSheet=fractalSheetTexture RGBA RGBA16F HALF_FLOAT false false 6144 6144
 image.fractalClock=fractalClockTexture RGBA RGBA32F FLOAT false false 1 1
@@ -180,5 +187,16 @@ program.world1/composite12.enabled=BLOOM
 program.world1/composite13.enabled=BLOOM
 program.world1/composite14.enabled=BLOOM
 program.world1/composite15.enabled=BLOOM
+
+#if !defined COLOURED_LIGHT || blockLight == 0
+program.world0/shadowcomp1.enabled=false
+program.world-1/shadowcomp1.enabled=false
+program.world1/shadowcomp1.enabled=false
+#endif
+#if !defined COLOURED_LIGHT || blockLight != 2
+program.world0/shadowcomp2.enabled=false
+program.world-1/shadowcomp2.enabled=false
+program.world1/shadowcomp2.enabled=false
+#endif
 
 @MENUS@

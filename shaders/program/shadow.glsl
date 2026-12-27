@@ -5,7 +5,7 @@
 #include "/lib/shadow.glsl"
 #include "/lib/voxel.glsl"
 #ifdef VSH
-layout(rgba8) uniform writeonly image3D voxelImg;
+layout(r32ui) uniform uimage3D voxelImg;
 uniform sampler2D gtexture;
 uniform int renderStage;
 in vec4 mc_Entity;
@@ -44,7 +44,7 @@ void main() {
         vec3 centre = at_midBlock.xyz / 64.0;
         go += plantAt(pos, centre, id);
 #ifdef COLOURED_LIGHT
-        ivec3 v = voxelOf(pos + centre);
+        ivec3 v = ivec3(floor(boxOf(pos + centre)));
         if (inVoxels(v)) {
             int shines = 0;
     #ifdef IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE
@@ -53,13 +53,23 @@ void main() {
             if (shines == 0 && (id == 10031 || id >= 10050 && id < 10060)) shines = 14;
             bool through = id >= 10001 && id <= 10014;
             // (a full block has corners at its very edge, high up: a slab, a carpet or a fence has not)
-            bool full = centre.y < -0.49 && abs(centre.x) > 0.49 && abs(centre.z) > 0.49;
-            if (shines > 0) imageStore(voxelImg, v, vec4(lampColour(id) * float(shines) / 15.0, kLamp));
+            // (and of a ceiling only the lower side is ever drawn)
+            bool full = (centre.y < -0.49 || gl_Normal.y < -0.5 && centre.y > 0.49) && abs(centre.x) > 0.49 && abs(centre.z) > 0.49;
+            bool top = gl_Normal.y > 0.5;
+            float sky = clamp((gl_TextureMatrix[1] * gl_MultiTexCoord1).y * 1.0667 - 0.0333, 0.0, 1.0);
+            uint x = 0u;
+            if (shines > 0) x = voxelOf(id == 10031 ? kLava : kLamp, full && !through, top, sky, lampColour(id) * float(shines) / 15.0);
     #ifdef GLOWING_ORES
-            else if (id >= 10040 && id < 10050) imageStore(voxelImg, v, vec4(oreColour(id - 10040) * min(0.26 * sqrt(oreGlow), 0.5), kLamp));
+            else if (id >= 10040 && id < 10050) x = voxelOf(kOre, true, top, sky, oreColour(id - 10040) * min(0.26 * sqrt(oreGlow), 0.5));
     #endif
-            else if (id == 10012) imageStore(voxelImg, v, vec4(toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb), kTint));
-            else if (full && !through) imageStore(voxelImg, v, vec4(0.0, 0.0, 0.0, kWall));
+            else if (id == 10012) x = voxelOf(kTint, false, top, sky, toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb));
+            else if (full && !through) x = voxelOf(kWall, true, top, sky, toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb * gl_Color.rgb));
+            if (x != 0u) imageAtomicMax(voxelImg, v, x);
+    #ifdef PROBES
+            // (the sky's light belongs to the air in front: a thin wall has day on one side and night on the other)
+            ivec3 air = v + ivec3(round(gl_Normal));
+            if (full && !through && inVoxels(air)) imageAtomicMax(voxelImg, air, voxelOf(0u, false, false, sky, vec3(0.0)));
+    #endif
         }
 #endif
     }

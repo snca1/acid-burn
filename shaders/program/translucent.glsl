@@ -39,7 +39,7 @@ vec3 shade(vec2 uv) {
         // --- murky: what the water takes, and what it sends back
         vec3 gone = exp(-deep * vec3(0.30, 0.085, 0.060) * waterFog);
         float open = openSky(s.sky);
-        vec3 back = vec3(0.012, 0.050, 0.055) * (lightColor() * 0.35 * max(lightDirection.y, 0.15) * open + skyLight() * open + lampsAt(pos, n, s.block) * 0.5);
+        vec3 back = vec3(0.012, 0.050, 0.055) * (lightColor() * 0.35 * max(lightDirection.y, 0.15) * open + skyLight() * open + lampsAt(pos, n, s.block, 0.5, false) * 0.5);
         c = c * gone + back * (1.0 - exp(-deep * 0.35 * waterFog));
         // (a pale line where it meets the land)
         c += (skyLight() * open * 0.25 + 0.002) * (1.0 - smoothstep(0.0, 0.22, deep)) * smoothstep(0.35, 0.65, smoothNoise(place.xz * 5.0 + time * 0.4));

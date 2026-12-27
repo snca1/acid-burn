@@ -34,7 +34,7 @@ changes is under Performance; change one of those yourself and the profile shows
 reflections, bloom, coloured block light, soft corners or anti-aliasing, and small clouds and fog. High is the default.
 
 **Look** (Lighting only, Subtle, Acid, Dreamy, Tracers, Melting, Intense) multiplies the sliders, so every slider still
-works on top of it. Acid is exactly what the sliders say. Both lists are in `tools/build.py` (`PROFILES`, `LOOKS`).
+works on top of it. Subtle is the default; Acid is exactly what the sliders say. Both lists are in `tools/build.py` (`PROFILES`, `LOOKS`).
 
 | What | Where |
 |---|---|
@@ -48,6 +48,8 @@ works on top of it. Acid is exactly what the sliders say. Both lists are in `too
 | Sky, volumetric clouds, stars, the sky's tiling | `lib/sky.glsl`, `lib/skyview.glsl`, `lib/cloudlight.glsl` |
 | Sun, soft rainbow-edged shadows, caustics, stained glass light | `lib/shadow.glsl`, `lib/lighting.glsl` |
 | Coloured block light that spreads round corners | `lib/voxel.glsl`, `program/floodfill.glsl` |
+| Hard lamp shadows (Voxel rays) | `lib/voxel.glsl`, `program/lamps.glsl`, `hardLamps` in `lib/lighting.glsl` |
+| Global illumination (Voxel probes) | `lib/voxel.glsl`, `program/probes.glsl` |
 | Reflections, puddles, water, oil film | `program/reflect.glsl`, `program/translucent.glsl`, `lib/film.glsl` |
 | Fog with sun rays; under water, shafts of light in the colours of the oil film | `program/fog.glsl`, `lib/film.glsl` |
 | Distant Horizons' land and water | `program/dh.glsl`, `lib/space.glsl` (depth) |
@@ -75,6 +77,17 @@ rainbow. The tint flows after the frames in a layer of its own (`veilImg`, `ghos
 `program/cloudmap.glsl` works out once a frame how much sun gets through the clouds you see, on the 2 km around you. The shadows on
 the land, the shafts in the air (each in its own colour), the light under water, the glitter on it and the halo all read it.
 Settings: Sky and fog > Cloud trippiness, Cloud shadows, Cloud shadow strength.
+
+## Block light
+
+Light > Block light has three kinds, each with its own page of settings. They reach 64 blocks (32 up and down). Ultra uses
+Voxel probes, every other profile Spread.
+
+| | Good | Bad |
+|---|---|---|
+| **Spread** | Fastest. Soft, goes round corners | No shadows |
+| **Voxel rays** | Up to three lamps cast hard shadows on each spot, in their own colours | Only whole blocks cast them. Slower on large screens |
+| **Voxel probes** | Light bounces between blocks, sunlight fills rooms, lava glows from far away. Hard shadows too, if you like | Slowest. Light takes about a second to follow a change |
 
 ## Glowing ores
 

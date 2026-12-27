@@ -7,6 +7,7 @@
 #include "/lib/sky.glsl"
 #include "/lib/skyview.glsl"
 #include "/lib/shadow.glsl"
+#define VOXEL_LIGHT
 #include "/lib/lighting.glsl"
 uniform sampler2D colortex9;
 /* RENDERTARGETS: 0 */

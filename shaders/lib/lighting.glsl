@@ -1,6 +1,11 @@
 // lib/lighting.glsl: a surface lit: sun, sky, block light, the pattern as a dye, glow. For
 // program/light.glsl (everything solid) and program/water.glsl (glass and other see-through things).
 #define READS_FLOOD
+#ifdef VOXEL_LIGHT
+#define READS_VOXELS
+#define READS_LAMPS
+#define READS_PROBES
+#endif
 #include "/lib/voxel.glsl"
 #include "/lib/move.glsl"
 
@@ -13,17 +18,65 @@ float glintOf(vec3 n, vec3 v, vec3 l, float rough, float f0) {
     return min(aa / (3.14159265 * d * d) * g * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * nl, 40.0);
 }
 
+#if defined VOXEL_LIGHT && defined HARD_LAMPS
+// Lamps that cast shadows. The game says how bright a place is; which part of that comes from which lamp, and
+// whether it gets here, the box of voxels says. (soft: the light without a direction, a: how far the box reaches)
+vec3 hardLamps(vec3 q, vec3 n, float much, vec3 soft, float turn, bool plant) {
+    uvec4 l = lampsOf(ivec3(floor(q + n * 0.45)));
+    if (l.x == 0u) return soft;
+    vec4 w = vec4(0.0);
+    vec3 at[4], hue[4];
+    for (int i = 0; i < 4 && l[i] != 0u; ++i) {
+        ivec3 b = lampBox(l[i]);
+        uint x = voxelAt(b);
+        vec3 c = colourOf(x);
+        // (a point of it, another for each pixel and frame: that makes the shadow's edge soft)
+        vec3 r = fract(turn * vec3(1.0, 7.31, 13.7) + vec3(0.0, 0.41, 0.73)) - 0.5;
+        at[i] = vec3(b) + 0.5 + r * raySoftness * (isFull(x) || kindOf(x) == kLava ? 0.9 : 0.35);
+        hue[i] = lampHue(c);
+        w[i] = lampWeight(strengthOf(c), length(vec3(b) + 0.5 - q));
+    }
+    // The weakest that is known counts nothing, and the others only by how much they are stronger: so nothing jumps
+    // where the next block knows another one, and a lake of lava has no shadow of just four of its blocks
+    float all_ = w.x + w.y + w.z + w.w, least = min(w.x, min(w.y, min(w.z, w.w))), rest = all_;
+#if rayLamps < 3
+    float s0 = max(max(w.x, w.y), max(w.z, w.w)), lo = min(max(w.x, w.y), max(w.z, w.w)), hi = max(min(w.x, w.y), min(w.z, w.w));
+    least = max(least, rayLamps == 1 ? max(lo, hi) : min(lo, hi));
+#endif
+    if (all_ <= 1e-7) return soft;
+    vec3 sum = vec3(0.0), from = q + n * 0.06;
+    for (int i = 0; i < 4; ++i) {
+        float own = w[i] - least;
+        if (own <= all_ * 0.002) continue;
+        rest -= own;
+        vec3 to = at[i] - from;
+        float facing = plant ? 0.8 : dot(n, to) / max(length(to), 1e-3);
+        if (facing <= 0.0) continue;
+        sum += hue[i] * own * min(0.45 + 0.8 * facing, 1.15) * smoothstep(0.0, 0.08, facing) * wayTo(from, at[i]);
+    }
+    vec3 hard = (sum * much * 1.15 + soft * rest) / all_;
+    #ifdef PROBES
+    return mix(soft, mix(hard, soft, 0.07), rayShadow);  // (the probes light the shadows)
+    #else
+    return mix(soft, mix(hard, soft, rayFill), rayShadow);
+    #endif
+}
+#endif
+
 // light from lamps, lava and what you hold. map: the light map's 0..1
-vec3 lampsAt(vec3 pos, vec3 n, float map) {
+vec3 lampsAt(vec3 pos, vec3 n, float map, float turn, bool plant) {
     const vec3 warm = vec3(1.0, 0.56, 0.24);
     float m = map * map, much = m * m * m * 2.2 + m * 0.35;
-    vec3 c = warm * much;
+    vec3 c = warm * much, still = pos - swellAt(pos);
 #ifdef COLOURED_LIGHT
-    vec4 f = floodAt(pos - swellAt(pos) + n * 0.55);
+    vec4 f = floodAt(still + n * 0.55);
     float peak = max(f.r, max(f.g, f.b));
     vec3 hue = f.rgb / max(peak, 1e-5);
-    hue = mix(vec3(luminance(hue)), hue, 1.25);
+    hue = mix(vec3(luminance(hue)), hue, 1.25 * spreadColour);
     c = mix(c, max(hue, 0.0) * much * 1.15, smoothstep(0.0002, 0.004, peak) * f.a);
+    #if defined VOXEL_LIGHT && defined HARD_LAMPS
+    if (f.a > 0.0 && map > 0.01) c = mix(c, hardLamps(boxOf(still), n, much, c, turn, plant), f.a);
+    #endif
     #ifdef GLOWING_ORES
     // (light the game knows nothing about: what ores send out. Only where no lamp reaches)
     c += f.rgb * f.a * (1.0 - smoothstep(0.0, 0.30, map));
@@ -137,7 +190,20 @@ vec3 litSurface(Seen s, vec4 pattern, vec3 pos, vec4 open, float turn) {
 #endif
 
     // --- the sky, what stands around, and lamps
-    vec3 around = (ambientAt(n) * sky + lampsAt(pos, n, s.block) + darkest(n, shade)) * shade + open.rgb * bounceStrength;
+    vec3 above = ambientAt(n) * sky, near_ = open.rgb * bounceStrength;
+#if defined VOXEL_LIGHT && defined PROBES
+    vec3 q = boxOf(pos - swellAt(pos));
+    float in_ = insideBox(q);
+    if (in_ > 0.0) {
+        // (the probes know better what the screen can only guess, and in the Nether where its light comes from)
+        near_ *= 1.0 - 0.65 * in_;
+    #ifdef DIM_NETHER
+        above *= 1.0 - 0.6 * in_;
+    #endif
+        above += probesAt(q, n) * 1.6 * probeStrength * in_;
+    }
+#endif
+    vec3 around = (above + lampsAt(pos, n, s.block, turn, plant) + darkest(n, shade)) * shade + near_;
     vec3 lit = a * (light * diffuse * reach * 0.8 + around) * (metal ? 0.35 : 1.0);
     float rough = 1.0 - smooth_ * 0.88;
     vec3 f0 = metal ? s.albedo : vec3(1.0);
