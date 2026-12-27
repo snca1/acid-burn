@@ -90,4 +90,4 @@ Ideas, bug reports and fixes are welcome.
 - **Found a bug or have an idea?** Open an [issue](https://github.com/snca1/acid-burn/issues). A screenshot and your settings help a lot.
 - **Want to change something?** Fork the repo, make your change and open a pull request. 
 
-The repo can be cloned and loaded like a release.
+The repo can be cloned and loaded like a release if you wish.
