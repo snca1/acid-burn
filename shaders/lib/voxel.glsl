@@ -49,7 +49,7 @@ float entryLevel(uint e) { return float(e >> 20 & 15u) / 15.0; }
 float entryLake(uint e) { return float(e >> 24 & 7u) / 7.0; }
 // the light level (0..1) that is left d blocks away
 float levelAt(float strong, float d) { return min(strong - (d - 0.5) / 15.0, strong); }
-#ifdef READS_LAMPS
+#if defined READS_LAMPS && (defined HARD_LAMPS || defined PROBES)
 layout(std430, binding = 2) readonly buffer Lists { uint lists[]; };
 #endif
 
