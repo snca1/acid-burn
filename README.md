@@ -26,110 +26,70 @@ The same pack with **Look** changed, from the full trip down to only the lightin
 | ![Sulfur caves, Lighting only](screenshots/sulfur-caves.jpg)<br>Sulfur caves, **Lighting only** | ![Dappled forest, Lighting only](screenshots/dappled-forest.jpg)<br>Dappled forest, **Lighting only** |
 | ![Ice spikes, Lighting only](screenshots/ice-spikes.jpg)<br>Ice spikes, **Lighting only** | ![Village at night, Lighting only](screenshots/village-night.jpg)<br>Village at night, **Lighting only** |
 
-**Install:** put `Acid Burn.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
-Shader Packs.
+## Install
 
-For all the potion effects, also put `acidburn-helper-*.jar` into `mods` beside Iris (optional, see below).
+1. In Minecraft, go to Options > Video Settings > Shader Packs and click **Open Shader Pack Folder**.
+2. Put `Acid Burn.zip` in that folder. Don't unzip it.
+3. Pick **Acid Burn** in the list and click **Apply**.
 
-Distant Horizons is supported: its far land and water get the same light, patterns, haze and reflections. It
-casts no shadows (it lies past the shadow map), and the pack draws its own clouds instead of its.
+Optional: put `acidburn-helper-*.jar` in your `mods` folder to give every potion its own trippy look.
 
-> **Warning:** this pack moves and shifts colours all the time. Nothing in it strobes on purpose, but don't use it if you
-> have photosensitive epilepsy, or if moving patterns or flicker make you ill.
+> **Warning:** everything moves and shifts colour. Don't use this pack if you have photosensitive epilepsy, or if moving
+> patterns or flicker make you ill.
 
-**Intensity** (first page of the settings) scales every acid effect at once; 0 leaves only the lighting.
+## Make it yours
 
-**Profile** (Potato, Low, Medium, High, Very high, Ultra) sets how fast it runs and nothing about the look. What it
-changes is under Performance; change one of those yourself and the profile shows as Custom. Potato has no sun shadows,
-reflections, bloom, coloured block light, soft corners or anti-aliasing, and small clouds and fog. High is the default.
+Click **Shader Pack Settings** in the same menu. These four matter most:
 
-**Look** (Lighting only, Subtle, Acid, Dreamy, Tracers, Melting, Intense) multiplies the sliders, so every slider still
-works on top of it. Subtle is the default; Acid is exactly what the sliders say. Both lists are in `tools/build.py` (`PROFILES`, `LOOKS`).
-
-| What | Where |
+| Setting | What it does |
 |---|---|
-| The hyperbolic tilings and their styles: Starfish, Geometric, Eyes, Fractal | `lib/hyper.glsl`, `lib/surface.glsl` |
-| The whole world breathing and warping; plants, leaves and far land; swimming textures | `lib/move.glsl`, `program/gbuffers.glsl` |
-| Every biome's and dimension's own mood: colours, fog, lights, movement | `lib/vibes.glsl` (the table), `program/state.glsl` |
-| Tracers (frozen frames), lasting longer while you stand still, piling up when you die | `program/tracers.glsl`, `lib/tracing.glsl` |
-| Melting view, auras | `program/melt.glsl` |
-| Chromatic aberration, drifting colours, sun halo, eyelid patterns, tone curve | `program/finish.glsl` |
-| What makes it stronger: slow waves, falling, low health | `program/state.glsl` |
-| Sky, volumetric clouds, stars, the sky's tiling | `lib/sky.glsl`, `lib/skyview.glsl`, `lib/cloudlight.glsl` |
-| Sun, soft rainbow-edged shadows, caustics, stained glass light | `lib/shadow.glsl`, `lib/lighting.glsl` |
-| Coloured block light that spreads round corners | `lib/voxel.glsl`, `program/floodfill.glsl` |
-| Hard lamp shadows (Voxel rays) | `lib/voxel.glsl`, `program/lamps.glsl`, `program/lamplists.glsl`, `hardLamps` in `lib/lighting.glsl` |
-| Global illumination (Voxel probes) | `lib/voxel.glsl`, `program/probes.glsl` |
-| Reflections, puddles, water, oil film | `program/reflect.glsl`, `program/translucent.glsl`, `lib/film.glsl` |
-| Fog with sun rays; under water, shafts of light in the colours of the oil film | `program/fog.glsl`, `lib/film.glsl` |
-| Distant Horizons' land and water | `program/dh.glsl`, `lib/space.glsl` (depth) |
-| Which block is what (plants, metals, lamps) | `block.properties` |
+| **Profile** | Speed. Lower is faster, Ultra looks best |
+| **Look** | How trippy it is, from Lighting only to Intense |
+| **Intensity** | Turns the whole trip up or down. 0 is off |
+| **Style** | The patterns: Starfish, Geometric, Eyes or Fractal |
 
-labPBR resource packs work (normals, smoothness, metals, glow; Relief for parallax).
+| If... | Try this |
+|---|---|
+| The game is slow | A lower **Profile** |
+| It's too much | **Look** on Subtle or Lighting only |
+| It's not enough | **Look** on Acid or Intense |
+| Caves are too dark | Light > **Darkest light**, turned up |
 
-**Changing it:** edit `shaders/program` and `shaders/lib`, then run `python tools/build.py`. It writes the
-settings, menus and the small files in `world0`, `world-1` and `world1` (don't edit those), and zips the
-pack into `dist`. `python tools/check.py` compiles everything without starting the game
-(add `+DISTANT_HORIZONS` to check it that way too).
+## What's in it
 
-The patterns, tracers, sky and lighting come from MXB Acid. No code comes from another Minecraft pack. Well-known published
-formulas in it: Stephen Hill's and Krzysztof Narkowicz's fits of the ACES curve, John Hable's filmic curve, Dave Hoskins' hash
-without sine, and Jorge Jimenez' interleaved gradient noise.
+- **Living patterns** on the ground, walls and sky
+- **A breathing world**: land, plants and textures sway and swim
+- **Tracers**: rainbow afterimages that follow what moves
+- **Melting view**, stronger when you fall or get hurt
+- **Biome moods**: every biome has its own colours, fog and floating lights
+- **3D nether portals** that take the colours of the Nether biome they're in
+- **Potion effects** with their own patterns and colours
+- **Water** that ripples, reflects and breathes, with glowing light below
+- **Soft shadows**, coloured lamps, glowing ores and puddles
+- **Fluffy clouds** with coloured sun rays
+- **Eyes that adjust** to dark caves and bright lava
 
-## Tracers you can see through
+Works with Distant Horizons and labPBR resource packs.
 
-Frozen frames are laid on as colour, not as a picture (`seenThrough` in `program/melt.glsl`): what is behind keeps its light and
-detail, its hue is turned to the frame's, always pure, and the frame's outlines shine on top. Each frame has its own place on a
-rainbow. The tint flows after the frames in a layer of its own (`veilImg`, `ghostImg`), so the stamping never flickers. The middle of the view clears while you move. Setting: Tracers > Blending (See-through, Glow, Solid as it was before).
+### Lamp light
 
-## Clouds and the sun
+Under Light > Block light you can choose how lamps light the world:
 
-`program/cloudmap.glsl` works out once a frame how much sun gets through the clouds you see, on the 2 km around you. The shadows on
-the land, the shafts in the air (each in its own colour), the light under water, the glitter on it and the halo all read it.
-Settings: Sky and fog > Cloud trippiness, Cloud shadows, Cloud shadow strength.
-
-## Block light
-
-Light > Block light has three kinds, each with its own page of settings. They reach 64 blocks (32 up and down). Ultra uses
-Voxel probes, every other profile Spread.
-
-| | Good | Bad |
-|---|---|---|
-| **Spread** | Fastest. Soft, goes round corners | No shadows |
-| **Voxel rays** | Every lamp whose light reaches a spot casts hard shadows there, in its own colour. Lamps with shadows can limit how many | Only whole blocks cast them. Slower on large screens |
-| **Voxel probes** | Light bounces between blocks, sunlight fills rooms, lava glows from far away. Hard shadows too, if you like | Slowest. Light takes about a second to follow a change |
-
-## Glowing ores
-
-Every ore glows softly in its own colour, strongest in the dark, and lights the rock around it a little (`oreGlowAt` in `lib/surface.glsl`, `oreColour` in `lib/move.glsl`). Settings: Light > Glowing ores, Ore glow strength.
-
-## The sky under you
-
-The sky's tiling goes on below the horizon, all the way round (`hyperSky` in `lib/hyper.glsl`), winding as it goes down. From the
-void (`inVoid` in `lib/sky.glsl`) the fog clears and the horizon shows it too.
-
-## Under water
-
-Clouds of murk in the oil film's colours fold and drift in the current (`program/fog.glsl`), light shafts show most where they
-cross them, a net of rippling light runs over everything (`program/light.glsl`), and the view bends
-in slow crossing waves and runs off your eyes when you come up (`program/melt.glsl`). Settings: Light > Underwater.
-
-## Potion effects
-
-Every potion effect has a look of its own that grows with its level (I: 45 %, II: 70 %, III: 83 % of its full strength) and
-lies over the biome's mood: a living tiling of its own that rises, sinks, circles or streams through the edges of the view and
-bends the picture's light and colours, a kind of waviness, and two colours that wash through everything. Several at once add
-up, within limits; the patterns of the two strongest show.
-
-Iris itself only tells shaders about night vision, blindness, darkness and invisibility. The small client mod in `mod/`
-(`acidburn-helper-*.jar`, goes into `mods` beside Iris) passes on all of them with their levels, as `acidEffects0..9`.
-Without it the pack works as before, with those four at level I.
-
-The helper never refers to the game directly, so one jar fits many versions. If it can't read a version, it says so in the log and changes nothing.
-
-- Settings: Acid > Potion effects. "Try one" shows an effect without drinking anything.
+- **Spread**: fastest and soft, but no shadows
+- **Voxel rays**: lamps cast sharp shadows
+- **Voxel probes**: the most realistic, and the slowest
 
 ## Licence
 
-GNU General Public License, version 3 (`LICENSE`): you may use, change and share this, as long as what you share stays under the
-same licence and comes with its source.
+GPL-3.0 (see `LICENSE`): use, change and share it freely, as long as you share it under the same licence, with its source.
+
+## Contributing
+
+Ideas, bug reports and fixes are welcome.
+
+- **Found a bug or have an idea?** Open an [issue](https://github.com/snca1/acid-burn/issues). A screenshot and your settings help a lot.
+- **Want to change something?** Fork the repo, make your change and open a pull request. Nobody can edit this repo directly:
+  I review every request and merge it myself.
+
+To try your changes, put the whole repo folder in your `shaderpacks` folder, pick it in the game and press **R** to reload
+after each edit. Keep each pull request to one change, and add before and after screenshots if it changes how things look.

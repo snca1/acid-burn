@@ -24,6 +24,13 @@ vec3 brightPart(vec3 c, float at, float edge) { return c * brightShare(peakOf(c)
 layout(location = 0) out vec4 outBright;
 layout(location = 1) out vec4 outDark;
 
+// Water never holds still: frozen, all its ripples would lie over each other in every colour. It moves enough by itself,
+// so only its glints are frozen. (0: all of it, 1: only those)
+float waterHere(vec2 uv) {
+    int mat = int(texelFetch(colortex4, ivec2(clamp(uv + jitter, 0.0, 0.9999) * resolution), 0).a * 255.0 + 0.5);
+    return mat == MAT_WATER && immortal < 0.5 ? 1.0 : 0.0;
+}
+
 vec4 brightFrames(vec2 uv) {
     float dt = clamp(deltaTime, 0.0, 0.1);
     bool forever = immortal > 0.5;
@@ -65,6 +72,7 @@ vec4 brightFrames(vec2 uv) {
         vec3 pass = c * darkShare(peakOf(c));
         if (tracerFilter == tracerFilter_high || tracerFilter == tracerFilter_both)
             pass = max(pass, brightPart(c, tracerThreshold + over, tracerEdge));
+        pass *= mix(1.0, smoothstep(1.3, 2.6, peakOf(c)), waterHere(uv));
         // how bright it was counts up to a few times white: the sun should fade too
         pass *= min(1.0, 2.5 / max(peakOf(pass), 1e-4));
         if (tracerLook == tracerLook_outlines) pass *= outlineAt(uv);
@@ -100,7 +108,7 @@ vec4 darkFrames(vec2 uv) {
     }
     if (stamp > 0.5) {
         vec3 c = min(texture(colortex0, uv).rgb * tracerExposure(), vec3(2.5));
-        float w = darkShare(peakOf(c));
+        float w = darkShare(peakOf(c)) * (1.0 - waterHere(uv));
         if (tracerLook == tracerLook_outlines) w *= outlineAt(uv);
         // over what is there already: the darker of the two
         vec3 both = mix(c, min(old.rgb, c), old.a);

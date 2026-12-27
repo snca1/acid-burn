@@ -12,6 +12,7 @@ uniform sampler2D colortex10, colortex11, colortex14;
 layout(location = 0) out vec4 outColour;
 
 // --- tone curves: linear light in, linear light out
+// (Krzysztof Narkowicz's fit of the ACES curve)
 vec3 aces(vec3 x) { x *= 0.6; return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 acesFitted(vec3 c) {
     // (Stephen Hill's fit of the film industry's curve)
@@ -21,6 +22,7 @@ vec3 acesFitted(vec3 c) {
     v = (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
     return clamp(out_ * v, 0.0, 1.0);
 }
+// (John Hable's filmic curve)
 vec3 hableOf(vec3 x) { return (x * (0.15 * x + 0.05) + 0.004) / (x * (0.15 * x + 0.50) + 0.06) - 0.0666667; }
 vec3 hable(vec3 c) { return clamp(hableOf(c) / hableOf(vec3(11.2)), 0.0, 1.0); }
 
@@ -106,11 +108,11 @@ vec4 finished(vec2 uv) {
         c *= 1.0 + lids.a * k;
         c += lids.rgb * k;
     }
-    if (vibeDye > 0.0 && intensity > 0.0) {
+    if (vibeDye > 0.0) {
         // the place's own tint over everything; where its colours are greys, colour itself drains away
         vec3 ink = (vibeInk + vibeInk2) * 0.5, high = max(vibeInk, vibeInk2), low = min(vibeInk, vibeInk2);
         float grey = 1.0 - smoothstep(0.10, 0.35, max(max(high.r - low.r, high.g - low.g), high.b - low.b));
-        float k = vibeDye * min(intensity, 1.0);
+        float k = vibeDye * (acid > 0.0 ? min(intensity, 1.0) : 0.6);  // (without acid: a soft grade)
         c *= mix(vec3(1.0), ink / max(luminance(ink), 0.05), k * 0.10);
         c = adjustSaturation(c, 1.0 - 0.75 * grey * k);
     }
@@ -124,6 +126,12 @@ vec4 finished(vec2 uv) {
     c *= whiteOf6500(float(whitePoint));
     if (contrast != 1.0) c = adjustContrast(c, contrast);
     if (saturation != 1.0) c = adjustSaturation(c, saturation);
+
+    // bright things keep their colour and their texture: past what the eye can take in, brightness only grows slowly
+    if (highlightSoft > 0.0) {
+        float peak = max(c.r, max(c.g, c.b)), knee = 0.75;
+        if (peak > knee) c *= mix(1.0, (knee + 0.45 * log(1.0 + (peak - knee) / 0.45)) / peak, highlightSoft);
+    }
 
     // --- the tone curve -----------------------------------------------------------------------------
     if (toneCurve == 0) c = aces(c / 0.6);

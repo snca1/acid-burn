@@ -61,6 +61,7 @@ vec3 hardLamps(vec3 q, vec3 n, float map, vec3 soft, float turn, bool plant) {
         vec3 at = mid + r * (isFull(x) || kindOf(x) == kLava ? 0.9 : 0.35), to = at - from;
         float facing = plant ? 0.8 : dot(n, to) / max(length(to), 1e-3);
         if (facing <= 0.0) continue;
+        if (!plant && ownShut(from, at, n)) continue;
         vec3 way = wayTo(from, at);
         float gets = own * strengthOf(way);
         if (gets <= 0.0) continue;
@@ -161,19 +162,43 @@ vec2 dropRings(vec2 p, float size, float seed) {
 }
 vec3 puddleNormal(vec3 place) {
     float close = 1.0 - smoothstep(6.0, 30.0, distance(place, cameraPosition));
-    vec2 p = place.xz, e = vec2(0.03, 0.0), w = time * vec2(0.25, 0.16);
-    float h = smoothNoise(p * 3.0 + w);
-    vec2 slope = vec2(smoothNoise((p + e.xy) * 3.0 + w) - h, smoothNoise((p + e.yx) * 3.0 + w) - h) / e.x * 0.006;
+    vec2 p = place.xz, slope = vec2(0.0);
+    for (int i = 0; i < 4; ++i) {  // (small waves the wind draws over them)
+        float a = float(i) * 2.4, f = 4.0 + 2.3 * float(i);
+        slope += vec2(cos(a), sin(a)) * cos(dot(p, vec2(cos(a), sin(a))) * f + 1.3 * sin(dot(p, vec2(-sin(a), cos(a))) * f * 0.37) + time * 1.5) * 0.006;
+    }
     slope += (dropRings(p, 0.31, 1.0) + dropRings(p + 7.3, 0.47, 23.0)) * 0.12;
     slope *= close * puddleRipples;
     return normalize(vec3(-slope.x, 1.0, -slope.y));
 }
 
+// rain on open water: rings where the drops fall
+vec3 rainedOn(vec3 n, vec3 place, float dist, float sky) {
+    float much = (1.0 - smoothstep(8.0, 34.0, dist)) * smoothstep(0.85, 0.95, sky) * rainAmount * puddleRipples;
+    if (much <= 0.0) return n;
+    vec2 slope = (dropRings(place.xz, 0.31, 1.0) + dropRings(place.xz + 7.3, 0.47, 23.0)) * 0.16 * much;
+    return normalize(n - vec3(slope.x, 0.0, slope.y));
+}
+
 // labPBR: reflectance above 229 / 255 is a metal
 bool isMetal(float reflectance) { return reflectance > 0.899; }
 
+#if defined VOXEL_LIGHT && defined COLOURED_LIGHT
+// The sky's light (the light map's 0..1) without what leaks in through stairs and slabs: from one block to the next it
+// falls by one level, so far more than the air in front of a surface has cannot have come there through the air
+float sealedSky(vec3 pos, vec3 n, float sky) {
+    vec3 q = boxOf(pos - swellAt(pos) + n * 0.1);
+    uint x = voxelAt(ivec3(floor(q)));
+    if (kindOf(x) != 0u || !skyKnown(x)) return sky;
+    return mix(sky, min(sky, skyOn(x) + 0.22), insideBox(q));
+}
+#endif
+
 // open: rgb light bounced here, a how open to the sky. pos: from the camera
 vec3 litSurface(Seen s, vec4 pattern, vec3 pos, vec4 open, float turn) {
+#if defined VOXEL_LIGHT && defined COLOURED_LIGHT
+    if (s.mat < MAT_MOVING) s.sky = sealedSky(pos, s.flat_, s.sky);
+#endif
     vec3 dir = normalize(pos), place = pos + cameraPosition, a = s.albedo, n = s.normal, L = lightDirection, ink;
     float sky = openSky(s.sky), corner = mix(1.0, s.corner, 0.7 * min(cornerShading, 1.0)), shade = open.a * corner;
     dye(a, pattern, sky, shade, ink);
@@ -242,7 +267,9 @@ vec3 throughAir(vec3 c, vec3 pos) {
 #else
     float edge = max(length(pos.xz), abs(pos.y)) / far;
 #endif
-    gone *= 1.0 - smoothstep(0.80, 0.98, edge) * eyeOpen();
+    // (natural: the land sinks into the haze little by little, not in one band at the end)
+    float fades = smoothstep(0.35, 0.98, edge);
+    gone *= 1.0 - mix(smoothstep(0.80, 0.98, edge), fades * fades, natural) * eyeOpen();
     return c * gone + air * (1.0 - gone);
 }
 // water, lava, snow, blindness: around your own eyes

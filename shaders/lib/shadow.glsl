@@ -4,6 +4,7 @@
 // bunches it into caustics.
 #ifndef VSH
 #include "/lib/film.glsl"
+#include "/lib/waves.glsl"
 uniform sampler2D shadowtex0, shadowcolor0;
 uniform sampler2DShadow shadowtex1;
 #endif
@@ -14,18 +15,8 @@ vec3 shadowClipOf(vec3 pos) { return (shadowProjection * (shadowModelView * vec4
 vec3 shadowMapOf(vec3 clip) { return vec3(clip.xy / shadowBend(clip.xy), clip.z * 0.2) * 0.5 + 0.5; }
 
 #ifndef VSH
-// light bunched by water's ripples on what lies under it (p: x and z in metres)
-float causticsAt(vec2 p, float depth) {
-    float t = time * 0.6;
-    vec2 q = p * 2.4;
-    q += vec2(sin(q.y * 1.3 + t), sin(q.x * 1.7 - t * 0.8)) * 0.6;
-    q += (vec2(smoothNoise(p * 0.5), smoothNoise(p * 0.5 + 9.0)) - 0.5) * 2.0;
-    float a = sin(q.x * 2.1 + t) + sin(q.y * 1.9 - t * 1.1);
-    float b = sin((q.x + q.y) * 1.6 - t * 0.7) + sin((q.x - q.y) * 1.4 + t * 0.9);
-    float ridge = 1.0 - abs(a + b) * 0.25;
-    return pow(clamp(ridge, 0.0, 1.0), mix(10.0, 3.0, clamp(depth / 4.0, 0.0, 1.0)));
-}
-
+float shadowTexel(vec3 clip) { float f = shadowBend(clip.xy); return 2.0 * shadowDistance / float(shadowMapResolution) * f * f / kShadowNear; }  // metres
+float shadowMetre() { return abs(shadowProjection[2][2]) * 0.1; }  // a metre in the map's depth
 float inShadowMap(vec3 clip) { return 1.0 - smoothstep(0.88, 0.98, max(length(clip.xy), abs(clip.z) * 0.2)); }
 
 // one look, for the fog. (rgb: coloured by glass; deep: metres of water the light came through)
@@ -62,10 +53,10 @@ vec3 softShadow(vec3 pos, vec3 n, float turn, float sky) {
     vec3 clip = shadowClipOf(pos);
     float in_ = inShadowMap(clip);
     if (in_ <= 0.0) return vec3(beyond);
-    float f = shadowBend(clip.xy), texel = 2.0 * shadowDistance / float(shadowMapResolution) * f * f / kShadowNear;  // metres
+    float texel = shadowTexel(clip);
     float facing = clamp(dot(n, lightDirection), 0.05, 1.0), slope = min(sqrt(1.0 - facing * facing) / facing, 4.0);
     clip = shadowClipOf(pos + n * (0.02 + texel * 1.2));
-    float metre = abs(shadowProjection[2][2]) * 0.1, wideOf = abs(shadowProjection[0][0]);  // to the map's depth; to clip
+    float metre = shadowMetre(), wideOf = abs(shadowProjection[0][0]);  // (to clip)
     float z = clip.z * 0.1 + 0.5;
     float gap = 0.0, found = 0.0;
     for (int i = 0; i < 6; ++i) {
@@ -100,11 +91,11 @@ vec3 softShadow(vec3 pos, vec3 n, float turn, float sky) {
     l *= (dye + (n_ - dyed)) / n_;
     if (water > 0.0) {
         deep /= water;
-        vec2 entry = pos.xz + cameraPosition.xz + lightDirection.xz * deep;
+        vec2 entry = whirled(pos.xz + cameraPosition.xz + lightDirection.xz * deep);
         float e = 0.05 * intensity;  // (each colour bends a little differently in the ripples)
         vec3 net = causticStrength <= 0.0 ? vec3(1.0) : vec3(causticsAt(entry - e, deep), causticsAt(entry, deep), causticsAt(entry + e, deep));
         net *= mix(vec3(1.0), shaftColour(shaftOf(pos + cameraPosition)), 0.75);  // (where a coloured shaft lands)
-        l *= mix(vec3(1.0), exp(-deep * vec3(0.30, 0.07, 0.05) * waterFog) * mix(vec3(1.0), 0.35 + 2.2 * net, causticStrength), water / n_);
+        l *= mix(vec3(1.0), exp(-deep * vec3(0.30, 0.07, 0.05) * waterFog) * mix(vec3(1.0), 0.35 + 2.2 * net, causticStrength * (1.0 - 0.8 * rainAmount) * mix(0.45, 1.0, smoothstep(-0.05, 0.10, sunHeight))), water / n_);
     }
     return mix(vec3(beyond), l, in_);
 }

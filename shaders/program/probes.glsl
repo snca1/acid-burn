@@ -43,8 +43,11 @@ vec3 lightOn(vec3 q, ivec3 air, vec3 n, float turn) {
     if (ndl > 0.0) {
         float lit = smoothstep(0.85, 0.95, sky);
     #ifdef SHADOWS
-        vec3 clip = shadowClipOf(pos + swellAt(pos) + n * 0.25);
-        lit = mix(lit, texture(shadowtex1, shadowMapOf(clip) - vec3(0.0, 0.0, 0.0005)), inShadowMap(clip));
+        // (a margin in metres, much less than a stair or a slab is thick, or the sun comes through the roof)
+        vec3 still = pos + swellAt(pos), clip = shadowClipOf(still);
+        float texel = shadowTexel(clip), slope = min(sqrt(1.0 - ndl * ndl) / max(ndl, 0.05), 4.0);
+        clip = shadowClipOf(still + n * (0.04 + min(texel * 1.2, 0.2)));
+        lit = mix(lit, texture(shadowtex1, shadowMapOf(clip) - vec3(0.0, 0.0, (0.03 + min(texel * slope, 0.25)) * shadowMetre())), inShadowMap(clip));
     #endif
         c += lightColor() * cloudShadow(pos + cameraPosition) * ndl * lit * 0.8 * probeSun;
     }
@@ -69,7 +72,11 @@ vec3 lightOn(vec3 q, ivec3 air, vec3 n, float turn) {
     // and what has bounced here before
     ivec3 world = air + boxCorner() >> 1;
     int side = n.x > 0.5 ? 0 : n.x < -0.5 ? 1 : n.y > 0.5 ? 2 : n.y < -0.5 ? 3 : n.z > 0.5 ? 4 : 5;
-    if (all(greaterThanEqual(world, probeCorner())) && all(lessThan(world, probeCorner() + kProbes))) c += imageLoad(probeImg, probeTexel(world, side)).rgb;
+    if (all(greaterThanEqual(world, probeCorner())) && all(lessThan(world, probeCorner() + kProbes))) {
+        // (unless the probe there stands on the other side of a roof or a wall)
+        float in_ = imageLoad(probeImg, probeTexel(world, 1)).a;
+        if (in_ > -0.5 && wayTo(q + n * 0.06, vec3(world * 2 - boxCorner() + offsetOf(int(in_ + 0.5))) + 0.5) != vec3(0.0)) c += imageLoad(probeImg, probeTexel(world, side)).rgb;
+    }
     return c;
 }
 

@@ -76,6 +76,25 @@ void potions(float dt) {
     float pace = length(cameraPosition - previousCameraPosition) / max(dt, 1e-3);
     fxMore.x = !(fxMore.x >= 0.0) || pace > 200.0 ? 0.0 : follow(fxMore.x, clamp(pace / 9.0, 0.0, 1.0), 0.3, 0.4, dt);
 }
+// the colours inside nether portals, for each kind of place in the Nether; purple everywhere else
+void portalColours(int here, float dt) {
+    vec3 a = vec3(0.42, 0.05, 1.00), b = vec3(0.80, 0.08, 0.82), c = vec3(1.00, 0.05, 0.10);   // purple, pink; red
+#ifdef DIM_NETHER
+    a = vec3(1.00, 0.06, 0.02); b = vec3(1.00, 0.24, 0.01); c = vec3(1.00, 0.72, 0.15);         // wastes: red, orange; gold
+    if (here == V_SOUL) { a = vec3(0.04, 0.24, 1.00); b = vec3(0.02, 0.80, 0.72); c = vec3(0.65, 0.95, 1.00); }     // blue, teal; ice
+    if (here == V_CRIMSON) { a = vec3(1.00, 0.03, 0.05); b = vec3(0.36, 0.01, 0.09); c = vec3(0.08, 0.30, 1.00); }  // red, burgundy; blue
+    if (here == V_WARPED) { a = vec3(0.03, 0.30, 1.00); b = vec3(0.48, 0.06, 1.00); c = vec3(1.00, 0.40, 0.03); }   // blue, purple; orange
+    if (here == V_BASALT) { a = vec3(0.34, 0.30, 0.46); b = vec3(0.13, 0.12, 0.17); c = vec3(1.00, 0.25, 0.03); }   // ash, charcoal; lava
+#endif
+    float nether = 0.0;
+#ifdef DIM_NETHER
+    nether = 1.0;
+#endif
+    float k = portalHue[0].a > 0.5 ? 1.0 - exp(-dt * 1.2) : 1.0;
+    portalHue[0] = vec4(mix(portalHue[0].rgb, a, k), 1.0);
+    portalHue[1] = vec4(mix(portalHue[1].rgb, b, k), nether);
+    portalHue[2] = vec4(mix(portalHue[2].rgb, c, k), 1.0);
+}
 void main() {
     float dt = clamp(frameTime, 0.0, 0.1);
     if (!(flow >= 0.0) || flow > 1e6) flow = 0.0;
@@ -83,11 +102,15 @@ void main() {
     potions(dt);
     // --- the mood of the place: it comes over you slowly, and grows the longer you stay
     int here = vibeHere();
+    portalColours(here, dt);
     if (int(vibeSelf.x) != here || !(vibeSelf.y >= 0.0)) {
         vibeSelf.xy = vec2(float(here), 0.0);
     }
     vibeSelf.y = min(vibeSelf.y + dt, 1e5);
-    float strong = biomeVibes * (0.75 + 0.25 * smoothstep(0.0, 90.0, vibeSelf.y)) * clamp(acid * 1.6, 0.0, 1.0);
+    float settled = biomeVibes * (0.75 + 0.25 * smoothstep(0.0, 90.0, vibeSelf.y)), trip = clamp(acid * 1.6, 0.0, 1.0);
+    // strong: what is part of the trip (how things move, patterns). calm: colours, fog and little lights, which a place
+    // has without any acid too (Lighting only)
+    float strong = settled * trip, calm = settled * max(trip, mix(0.85, 0.5, smoothstep(0.0, 0.35, acid)));
 #ifdef DIM_OVERWORLD
     // (caves have no biome of their own, mostly: under ground, out of the light)
     float cave = smoothstep(56.0, 40.0, cameraPosition.y) * smoothstep(0.35, 0.0, float(eyeBrightnessSmooth.y) / 240.0);
@@ -96,7 +119,7 @@ void main() {
     float cave = 0.0;
 #endif
     // never quite the same twice: its colours, mist and lights come and go over a few minutes
-    float slow = vibeSelf.y * 0.045, tide = sin(slow) * 0.6 + sin(slow * 0.43 + 1.7) * 0.4;
+    float slow = vibeSelf.y * 0.045, tide = (sin(slow) * 0.6 + sin(slow * 0.43 + 1.7) * 0.4) * mix(0.4, 1.0, trip);
     float ease_ = 1.0 - exp(-dt * 5.0 / vibeTime);
     if (!(vibe[4].x > 0.0)) ease_ = 1.0;  // (the very first frame)
     vec4 now[7];
@@ -104,13 +127,20 @@ void main() {
     vec3 other = now[1].rgb;
     now[1].rgb = mix(now[1].rgb, now[0].rgb, max(-tide, 0.0) * 0.45);
     now[0].rgb = mix(now[0].rgb, other, max(tide, 0.0) * 0.45);
-    now[0].a = clamp(now[0].a * biomeColours * strong, 0.0, 0.95);
+    now[0].a = clamp(now[0].a * biomeColours * calm, 0.0, 0.95);
     now[1].a = clamp((now[1].a + 0.22 * tide) * strong, 0.0, 1.0);
-    now[2].a *= biomeFog * strong * (1.0 + 0.45 * tide);
-    now[3].y *= biomeFog * strong;
-    now[3].zw *= strong * vec2(1.0, auroras);
+    // (without acid its mist is only a tint of what the light gives it)
+#ifdef DIM_NETHER
+    now[2].rgb = mix(now[2].rgb, vec3(luminance(now[2].rgb)), 0.20 * natural);
+#else
+    now[2].rgb = mix(now[2].rgb, vec3(luminance(now[2].rgb)), 0.38 * natural);
+    now[0].a *= 1.0 - 0.25 * natural;
+#endif
+    now[2].a *= biomeFog * calm * (1.0 + 0.45 * tide);
+    now[3].y *= biomeFog * calm;
+    now[3].zw *= vec2(strong, calm * auroras);
     now[4] = max(mix(vec4(1.0), now[4], strong), 0.2);
-    now[5].a = clamp(now[5].a * floatingLights * strong * (0.85 + 0.25 * tide), 0.0, 1.5);
+    now[5].a = clamp(now[5].a * floatingLights * calm * (0.85 + 0.25 * tide), 0.0, 1.5);
     now[6].w = max(mix(1.0, now[6].w, strong), 0.25);
     // (one after the other: it sets in gently, and settles gently)
     for (int i = 0; i < 7; ++i) {
@@ -126,6 +156,8 @@ void main() {
 
     dive = follow(dive >= 0.0 ? dive : 0.0, isEyeInWater == 1 ? 1.0 : 0.0, 0.30, 0.18, dt);
     if (dive < 0.002) dive = 0.0;
+    // (going in: wetEyes is 1 there, and below it from the first frame out of the water)
+    splash = isEyeInWater == 1 && wetEyes < 1.0 ? 1.0 : clamp(splash - dt / 2.8, 0.0, 1.0);
     wetEyes = isEyeInWater == 1 ? 1.0 : clamp(wetEyes - dt / 2.8, 0.0, 1.0);
 
     // falling, gliding: not a jump, and not hovering

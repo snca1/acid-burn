@@ -1,7 +1,7 @@
 // lib/effects.glsl: potion effects as part of the trip (program/finish.glsl). Each has a tiling of its own, of the
 // same kind as the eyelid patterns, that never lies on top of the picture: it bends the picture's own light and
 // colours, comes to the surface here and there and sinks again, and moves the way the effect feels.
-// Which ones and how strong: program/state.glsl, from the table in tools/effects.py.
+// Which ones and how strong: program/state.glsl, from the table in lib/effectlist.glsl.
 
 // The hyperbolic plane as an endless band, |y| < pi/2, that can slide along itself: there the tiling repeats after
 // twice the way from a tile's middle to its side, so it can flow for ever without a seam.

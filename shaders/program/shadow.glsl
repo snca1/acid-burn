@@ -26,7 +26,11 @@ vec3 lampColour(int id) {
     if (id == 10056) return vec3(0.35, 1.0, 0.45);
     if (id == 10057) return vec3(0.30, 1.0, 0.45);
     if (id == 10031) return vec3(1.0, 0.30, 0.05);
+#ifdef PORTAL_FRACTAL
+    if (id == 10014) { vec3 c = portalHue[0].rgb + portalHue[1].rgb * 0.35; return c / max(c.r, max(c.g, c.b)); }
+#else
     if (id == 10014) return vec3(0.60, 0.12, 1.0);
+#endif
     vec3 c = toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb * gl_Color.rgb);
     c /= max(max(c.r, max(c.g, c.b)), 1e-3);
     return clamp(mix(vec3(luminance(c)), c, 1.6), 0.02, 1.0);
@@ -65,11 +69,9 @@ void main() {
             else if (id == 10012) x = voxelOf(kTint, false, top, sky, toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb));
             else if (full && !through) x = voxelOf(kWall, true, top, sky, toLinear(textureLod(gtexture, mc_midTexCoord, 4.0).rgb * gl_Color.rgb));
             if (x != 0u) imageAtomicMax(voxelImg, v, x);
-    #ifdef PROBES
             // (the sky's light belongs to the air in front: a thin wall has day on one side and night on the other)
             ivec3 air = v + ivec3(round(gl_Normal));
             if (full && !through && inVoxels(air)) imageAtomicMax(voxelImg, air, voxelOf(0u, false, false, sky, vec3(0.0)));
-    #endif
         }
 #endif
     }

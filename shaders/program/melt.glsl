@@ -196,7 +196,8 @@ vec4 melted(vec2 uv) {
         if (!steadyHand(to)) at = to;
     }
     // --- water: the whole view bends, in slow trains of waves that cross; most where you look through more of it
-    float under = dive * waterWarp, run = own ? 0.0 : wetEyes * (1.0 - dive) * min(waterWarp, 1.5);
+    float under = dive * waterWarp, run = own ? 0.0 : max(wetEyes * (1.0 - dive), splash) * min(waterWarp, 1.5);
+    float sheet = 0.0;  // (the water running over your eyes also catches the light)
     if (!own && under + run > 0.0) {
         vec2 wob = vec2(0.0);
         if (under > 0.0) {
@@ -209,9 +210,10 @@ vec4 melted(vec2 uv) {
             wob += from * sin(r * 26.0 - t * 10.0) * 0.05 * dive * (1.0 - dive) * 4.0 * min(waterWarp, 1.5);
         }
         if (run > 0.0) {
-            // and for a while after, it runs off your eyes
+            // and for a while after, in or out, it runs over your eyes
             float a = smoothNoise(vec2(from.x * 11.0, from.y * 1.9 + time * 1.3)), b = smoothNoise(vec2(from.x * 23.0 + 7.0, from.y * 3.1 + time * 2.1));
-            wob += vec2(0.35 * (b - 0.5), a * 0.7 + b * 0.3 - 0.5) * 0.075 * run * run;
+            wob += vec2(0.35 * (b - 0.5), a * 0.7 + b * 0.3 - 0.5) * 0.075 * run * run * (1.0 + 0.8 * dive);  // (more under water, where there is less to see it by)
+            sheet = (a * 0.7 + b * 0.3 - 0.5) * run * run * dive;
         }
         wob *= smoothstep(vec2(0.0), vec2(0.06), uv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - uv);
         vec2 to = at + wob * vec2(resolution.y / resolution.x, 1.0);
@@ -249,6 +251,7 @@ vec4 melted(vec2 uv) {
         vec2 o = vec2(cos(a) * resolution.y / resolution.x, 0.45 * sin(a * 1.7)) * 0.045 * fxDouble;
         c = mix(c, texture(colortex0, clamp(at + o, 0.0, 1.0)).rgb, 0.42 * min(fxDouble * 2.0, 1.0));
     }
+    c *= 1.0 + 1.1 * clamp(sheet, -0.5, 0.5);
     vec2 bent = at;
 
     // outlines: where the distance jumps beside this pixel (program/taa.glsl)

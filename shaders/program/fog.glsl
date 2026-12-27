@@ -35,7 +35,7 @@ vec3 motesAlong(vec3 dir, float dist, vec4 mote, vec3 wind, float size, float wi
                 float off = max(dot(to, to) - along * along, 0.0), seen = max(wide, far_ * pixel) / size;
                 float shape = exp(-off / (seen * seen)) * (wide * wide) / (seen * seen * size * size) + 0.05 * exp(-off / 0.0055);
                 float beat = 0.35 + 0.65 * smoothstep(-0.5, 0.9, sin(flow * (0.6 + h.y) + h.z * 60.0));
-                sum += mix(mote.rgb, rainbow(h.y + flow * 0.04), 0.25) * shape * beat * on
+                sum += mix(mote.rgb, rainbow(h.y + flow * 0.04), 0.25 * min(intensity * 3.0, 1.0)) * shape * beat * on
                     * smoothstep(0.8, 2.5, far_) * (1.0 - smoothstep(most * 0.6, most, far_));
             }
         }
@@ -116,7 +116,8 @@ vec4 fogAlong(vec2 uv) {
     if (under) return shaftsAlong(dir, dist);
     float reach = min(dist, min(far, 220.0));
     float start = pixelNoise(), through = 1.0, c = dot(dir, lightDirection), last = 0.0;
-    vec3 direct = lightColor() * (phaseOf(c, 0.72) * 0.45 + 0.03) * 2.6, ambient = skyLight() * 0.75 * open, sum = vec3(0.0);
+    // (natural fog also glows softly all round the sun)
+    vec3 direct = lightColor() * (phaseOf(c, 0.72) * 0.45 + 0.03 + natural * 0.35 * phaseOf(c, 0.35)) * 2.6, ambient = skyLight() * 0.75 * open, sum = vec3(0.0);
     for (int i = 0; i < fogSteps; ++i) {
         // (steps that grow: finer near the camera)
         float f = (float(i) + start) / float(fogSteps), g = float(i + 1) / float(fogSteps);
@@ -129,10 +130,16 @@ vec4 fogAlong(vec2 uv) {
 #endif
         vec3 q = p * vec3(0.05, 0.13, 0.05) + vec3(time * 0.06, -time * 0.02, time * 0.03);
         float bank = solidNoise(q) * 0.65 + solidNoise(q * 2.6 + 9.0) * 0.35;
+        // (a step longer than the banks are wide would only show them as grain)
+        float blend_ = natural * smoothstep(5.0, 22.0, ds);
+        bank = mix(bank, 0.5, blend_);
         float thick = clear + ground * exp(-h / fogHeight) * smoothstep(0.2, 0.75, bank) * 1.7;
         // the place's own mist
         float banks = vibeThick > 0.0 ? solidNoise((p - vibeWind.xyz) * vec3(0.035, 0.07, 0.035)) * 0.7 + bank * 0.3 : 0.0;
+        banks = mix(banks, 0.5, blend_ * 0.7);
         float own = vibeThick * 1.4 * exp(-max(p.y - vibeWind.w, 0.0) * vibeLow) * (0.15 + 1.7 * smoothstep(0.25, 0.75, banks));
+        // (natural fog leaves the ground around you clear, and gathers with distance)
+        own *= mix(1.0, 0.25 + 1.0 * smoothstep(4.0, 70.0, t), natural);
         thick += own;
         own /= max(thick, 1e-6);
         thick *= 1.0 - inVoid(p.y);  // (nothing hangs in the void: you look through it at the sky beneath)

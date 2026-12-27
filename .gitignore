@@ -1,3 +1,7 @@
 dist/
 __pycache__/
 *.zip.txt
+
+# only on the author's computer
+tools/
+tests/

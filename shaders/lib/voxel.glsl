@@ -13,16 +13,19 @@ const ivec3 kVoxels = ivec3(128, 64, 128);
 #define HARD_LAMPS
 #endif
 // One number says it all. From the top: what it is (3 bits), whether it fills its block, whether the colour is
-// its upper side's, the sky's light on it (3; of air: in it), its colour (3 x 8). Of all that is noted the largest stays, so
+// its upper side's, the sky's light on it (3; of air: in it; 7 is dark, 1 the open sky, 0 not known), its colour (3 x 8). Of all that is noted the largest stays, so
 // it is the same each frame.
 const uint kTint = 1u, kWall = 2u, kOre = 3u, kLamp = 4u, kLava = 5u;
 uint voxelOf(uint kind, bool full, bool top, float sky, vec3 c) {
     uvec3 b = uvec3(clamp(c, 0.0, 1.0) * 255.0 + 0.5);
-    return kind << 29 | (full ? 1u << 28 : 0u) | (top ? 1u << 27 : 0u) | uint(clamp(sky, 0.0, 1.0) * 7.0 + 0.5) << 24 | b.r << 16 | b.g << 8 | b.b;
+    return kind << 29 | (full ? 1u << 28 : 0u) | (top ? 1u << 27 : 0u) | (7u - uint(clamp(sky, 0.0, 1.0) * 6.0 + 0.5)) << 24 | b.r << 16 | b.g << 8 | b.b;
 }
 uint kindOf(uint x) { return x >> 29; }
 bool isFull(uint x) { return (x >> 28 & 1u) == 1u; }
-float skyOn(uint x) { return float(x >> 24 & 7u) / 7.0; }
+// The darkest corner counts: the game smooths its light, and at a roof of stairs mixes the day in the stairs' own blocks
+// into the corners below them, inside the house
+bool skyKnown(uint x) { return (x >> 24 & 7u) != 0u; }
+float skyOn(uint x) { uint s = x >> 24 & 7u; return s == 0u ? 0.0 : float(7u - s) / 6.0; }
 vec3 colourOf(uint x) { return vec3(x >> 16 & 255u, x >> 8 & 255u, x & 255u) / 255.0; }
 
 // places in the box are counted in blocks from its corner
@@ -89,6 +92,19 @@ vec3 wayTo(vec3 a, vec3 b) {
     return c;
 }
 
+// The steps of stairs lie inside a block that counts as full, and wayTo leaves out the block it starts in: does that one's
+// own solid half stand between a, on a step facing n, and b? (what is open there is the half of the block a step's upright looks out of)
+bool ownShut(vec3 a, vec3 b, vec3 n) {
+    vec3 v = floor(a), d = b - a, l = a - v;
+    if (!isFull(voxelAt(ivec3(v)))) return false;
+    if (dot(d, n) <= 0.0) return true;
+    if (abs(n.y) > 0.5) return false;
+    d += (1.0 - step(1e-4, abs(d))) * 1e-4;
+    vec3 t = (step(0.0, d) - l) / d;
+    float out_ = min(t.x, min(t.y, t.z)), y = l.y + d.y * out_;
+    return out_ < 1.0 && (l.y > 0.5 ? y < 0.499 : y > 0.501);
+}
+
 float strengthOf(vec3 c) { return max(c.r, max(c.g, c.b)); }
 // as bright as the game's own light is at this level (0..1)
 float lampLevel(float map) { float m = map * map; return m * m * m * 2.2 + m * 0.35; }
@@ -103,10 +119,10 @@ ivec3 probeTexel(ivec3 world, int side) { ivec3 t = world & (kProbes - 1); retur
 ivec3 offsetOf(int i) { return ivec3(i & 1, i >> 1 & 1, i >> 2 & 1); }
 #ifdef READS_PROBES
 uniform sampler3D probeMap;
-// the light that comes to a surface at q (in the box) facing n
-vec3 probesAt(vec3 q, vec3 n) {
+// the light that comes to q (in the box) from the side n, of the probes that can see from. a: how much they count, 0 if none does
+vec4 probesSeen(vec3 q, vec3 from, vec3 n) {
     ivec3 corner = probeCorner(), first = corner * 2 - boxCorner();
-    vec3 r = (q - vec3(first)) * 0.5 - 0.5, f = fract(r), nn = n * n, from = q + n * 0.08, sum = vec3(0.0);
+    vec3 r = (q - vec3(first)) * 0.5 - 0.5, f = fract(r), nn = n * n, sum = vec3(0.0);
     ivec3 i = ivec3(floor(r)), side = ivec3(n.x > 0.0 ? 0 : 1, n.y > 0.0 ? 2 : 3, n.z > 0.0 ? 4 : 5);
     float all_ = 0.0;
     for (int k = 0; k < 8; ++k) {
@@ -117,12 +133,23 @@ vec3 probesAt(vec3 q, vec3 n) {
         vec3 t = mix(1.0 - f, f, vec3(o)), at = vec3(first + c * 2 + offsetOf(int(in_ + 0.5))) + 0.5, d = at - q;
         // (what stands behind the surface, or behind a wall, has seen other light)
         float front = max(0.5 + 0.5 * dot(n, d) / max(length(d), 1e-3), 0.0), w = (t.x * t.y * t.z + 0.001) * (front * front + 0.01);
-        if (wayTo(from, at) == vec3(0.0)) w *= 0.002;
+        if (ownShut(from, at, n) || wayTo(from, at) == vec3(0.0)) continue;
         sum += w * (texelFetch(probeMap, probeTexel(corner + c, side.x), 0).rgb * nn.x + texelFetch(probeMap, probeTexel(corner + c, side.y), 0).rgb * nn.y
                   + texelFetch(probeMap, probeTexel(corner + c, side.z), 0).rgb * nn.z);
         all_ += w;
     }
-    return sum / max(all_, 1e-6);
+    return vec4(sum / max(all_, 1e-6), all_);
+}
+// the light that comes to a surface at q facing n. Under a roof all the probes around may stand outside: they know nothing
+// of the room, and the next ones into it have to do
+vec3 probesAt(vec3 q, vec3 n) {
+    vec4 c = vec4(0.0);
+    for (int i = 0; i < 4 && c.a <= 0.0; ++i) {
+        vec3 at = q + n * (float(i) + 0.08);
+        if (i > 0 && isFull(voxelAt(ivec3(floor(at))))) break;
+        c = probesSeen(i == 0 ? q : at, at, n);
+    }
+    return c.rgb;
 }
 #endif
 #endif

@@ -40,7 +40,7 @@ void main() {
         if (isEyeInWater == 1 && causticStrength > 0.0) {
             // the light net that ripples cast runs over everything down here, in the shade as well, each colour a bit apart
             vec3 place = pos + cameraPosition;
-            vec2 p = place.xz * 0.75 + place.y * vec2(0.43, -0.31);
+            vec2 p = whirled(place.xz * 0.75 + place.y * vec2(0.43, -0.31));
             float e = 0.03 + 0.06 * min(intensity, 1.5);
             vec3 net = vec3(causticsAt(p - e, 3.0), causticsAt(p, 3.0), causticsAt(p + e, 3.0));
             c *= mix(vec3(1.0), 0.62 + 1.35 * net, min(0.65 * causticStrength, 1.0) * (0.2 + 0.8 * eyeOpen()) * exp(-length(pos) * 0.035));

@@ -92,13 +92,14 @@ layout(std430, binding = 0) STATE_ACCESS buffer Trip {
     vec4 vibeWind;      // how far the mist and the lights in it have drifted, blocks; w: how high the ground lies here
     vec4 vibeSelf;      // which place, seconds in it
     vec4 vibeNext[7];   // half way there: vibe follows this, and this follows the place
-    // the potion effects on you (tools/effects.py)
+    // the potion effects on you (lib/effectlist.glsl)
     vec4 fxDose[10];    // how strong each one is, 0..1, as it comes on and wears off
     vec4 fx[7];         // what they do together
     vec4 fxSlot[2];     // the two whose patterns show: which, how strong, how far it has moved
     vec4 fxLayer[8];    // and what those look like (four rows of the table each)
     vec4 fxWave[5];     // five kinds of waviness: how much, how far it has run
-    vec4 fxMore;        // x: how fast you are moving (0..1)
+    vec4 fxMore;        // x: how fast you are moving (0..1); y: splash, 1 as your eyes go under water, running off for a few seconds
+    vec4 portalHue[3];  // the colours inside a nether portal here: two that take turns, and an accent. [1].a: how much they recolour its texture
 };
 #define sunDirection (sunDirW.xyz)
 #define moonDirection (moonDirW.xyz)
@@ -146,6 +147,9 @@ layout(std430, binding = 0) STATE_ACCESS buffer Trip {
 #define fxLift (fx[6].z)
 #define fxPattern (fx[6].w)
 #define fxPace (fxMore.x)
+#define splash (fxMore.y)
+// 1: no acid at all (Lighting only), so that fog and colours look like weather. 0: from the Subtle look up
+#define natural (1.0 - smoothstep(0.0, 0.3, acid))
 
 // where every frame moves the picture by a part of a pixel (for TAA), in uv
 vec2 jitterAt(int n) {
@@ -168,6 +172,7 @@ float smoothNoise(vec2 p) {
     vec2 i = floor(p), f = p - i;
     return noiseAt(i + f * f * (3.0 - 2.0 * f) + 0.5).r;
 }
+// (the hashes: after Dave Hoskins' hash without sine)
 float randomOf(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);
@@ -180,6 +185,7 @@ vec3 hash3Of(vec3 p) {
 }
 #ifdef FSH
 // one random number per pixel ("interleaved gradient noise"); with TAA another each frame
+// (Jorge Jimenez' interleaved gradient noise)
 float pixelNoise() {
     float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 #ifdef TAA

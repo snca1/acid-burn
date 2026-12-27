@@ -74,7 +74,7 @@ in vec4 tint, tang;
 flat in vec4 tile;
 flat in ivec2 what;
 
-// (the target comment is in each wrapper: tools/build.py)
+// (the target comment is in each wrapper in world0, world-1 and world1)
 layout(location = 0) out vec4 outColour;
 layout(location = 1) out vec4 outShape;
 layout(location = 2) out vec4 outPattern;

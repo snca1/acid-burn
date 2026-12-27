@@ -62,10 +62,11 @@ void main() {
     outShape = vec4(octOf(n), pack2(octOf(n)), pack2(lm));
     if (what == DH_BLOCK_WATER) {
         if (dot(n, pos) > 0.0) n = -n;
-        vec3 w = abs(n.y) > 0.5 ? waterNormal(place.xz, length(pos), sign(n.y)) : n;
+        float rough = 0.0;
+        vec3 w = abs(n.y) > 0.5 ? waterNormal(pos, sign(n.y), rough) : n;
         outColour = vec4(0.0);
         outShape = vec4(octOf(w), pack2(octOf(n)), pack2(lm));
-        outMatter = vec4(1.0, 0.02, 0.0, float(MAT_WATER) / 255.0);
+        outMatter = vec4(1.0 - rough, 0.02, 0.0, float(MAT_WATER) / 255.0);
         return;
     }
     Seen s;
