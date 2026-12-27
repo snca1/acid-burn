@@ -128,9 +128,6 @@ Without it the pack works as before, with those four at level I.
 The helper never refers to the game directly, so one jar fits many versions. If it can't read a version, it says so in the log and changes nothing.
 
 - Settings: Acid > Potion effects. "Try one" shows an effect without drinking anything.
-- What each effect does: the table in `tools/effects.py`. Their patterns and colours: `shaders/lib/effects.glsl`; the waves: `program/melt.glsl`.
-- After changing the table: `python tools/build.py`. After changing the *names* in it, or the mod, also
-  `python tools/build_mod.py <PrismLauncher folder> "<instance>"`.
 
 ## Licence
 
