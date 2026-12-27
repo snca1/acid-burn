@@ -79,7 +79,7 @@
 #define COLOURED_LIGHT
 #define spreadReach 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0 5.0]
 #define spreadColour 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
-#define rayLamps 3 // [1 2 3]
+#define rayLamps 127 // [1 2 3 4 6 8 12 16 24 32 127]
 #define raySoftness 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 #define rayShadow 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 #define rayFill 0.2 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6]

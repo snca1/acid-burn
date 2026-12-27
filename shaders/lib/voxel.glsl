@@ -1,8 +1,8 @@
 // lib/voxel.glsl: block light in a box of 128 x 64 x 128 blocks around you. The shadow pass notes what is in
 // each (program/shadow.glsl). Three ways to light with it (blockLight):
 //   spread  each frame light goes one block farther, round corners, through stained glass (program/floodfill.glsl)
-//   rays    each block also knows the four lamps that light it most (program/lamps.glsl), and every pixel looks
-//           whether it sees them: hard shadows
+//   rays    a list says which lamps can light a place (program/lamps.glsl finds them, program/lamplists.glsl hands them
+//           out), and every pixel looks whether it sees each of them: hard shadows
 //   probes  points two blocks apart look around with a few rays a frame and remember the light that comes from
 //           there (program/probes.glsl): light that bounces, and lava's glow from far away
 const ivec3 kVoxels = ivec3(128, 64, 128);
@@ -34,6 +34,24 @@ float insideBox(vec3 q) {  // 1, fading out at the edge of the box
     vec3 e = min(q, vec3(kVoxels) - q);
     return clamp(min(e.x, min(e.y, e.z)) / 6.0 - 0.2, 0.0, 1.0);
 }
+
+// --- the lamps. Buffer 1: those found in each 8 x 8 x 8 blocks. Buffer 2: those that reach each 4 x 4 x 4. Both start with
+// how many there are. A lamp is one number: its place in the box (20 bits), the game's light level of it (4) and
+// how much of a lake it is (3): the light of a whole lake has no hard shadow
+const ivec3 kFound = ivec3(17, 9, 17), kLists = kVoxels / 4;
+const int kFoundMost = 255, kListMost = 127;
+int foundCell(ivec3 c) { return (c.x + kFound.x * (c.y + kFound.y * c.z)) * (kFoundMost + 1); }
+int listCell(ivec3 c) { return (c.x + kLists.x * (c.y + kLists.y * c.z)) * (kListMost + 1); }
+ivec3 foundCorner(ivec3 c) { return c * 8 - (boxCorner() & 7); }
+uint lampEntry(ivec3 v, float strong, float lake) { return uint(v.x | v.z << 7 | v.y << 14) | uint(clamp(strong, 0.0, 1.0) * 15.0 + 0.5) << 20 | uint(lake * 7.0 + 0.5) << 24; }
+ivec3 entryBox(uint e) { int i = int(e); return ivec3(i & 127, i >> 14 & 63, i >> 7 & 127); }
+float entryLevel(uint e) { return float(e >> 20 & 15u) / 15.0; }
+float entryLake(uint e) { return float(e >> 24 & 7u) / 7.0; }
+// the light level (0..1) that is left d blocks away
+float levelAt(float strong, float d) { return min(strong - (d - 0.5) / 15.0, strong); }
+#ifdef READS_LAMPS
+layout(std430, binding = 2) readonly buffer Lists { uint lists[]; };
+#endif
 
 #ifdef READS_FLOOD
 uniform sampler3D floodA, floodB;
@@ -71,27 +89,10 @@ vec3 wayTo(vec3 a, vec3 b) {
     return c;
 }
 
-// --- the lamps a block knows: each as its place in the world, as far as the box goes round (0: none)
-const ivec3 kRound = kVoxels - 1;
-uint lampId(ivec3 v) { ivec3 w = v + boxCorner() & kRound; return 1u + uint(w.x | w.z << 7 | w.y << 14); }
-ivec3 lampBox(uint id) {
-    int i = int(id - 1u);
-    return ivec3(i & 127, i >> 14 & 63, i >> 7 & 127) - boxCorner() & kRound;
-}
-// how much a lamp as strong as this (0..1) counts d blocks away
-float lampWeight(float strong, float d) {
-    float r = max(1.0 - d / (15.0 * strong + 1.0), 0.0);
-    return strong * r * r / (1.0 + d * d);
-}
 float strengthOf(vec3 c) { return max(c.r, max(c.g, c.b)); }
 // as bright as the game's own light is at this level (0..1)
 float lampLevel(float map) { float m = map * map; return m * m * m * 2.2 + m * 0.35; }
 vec3 lampHue(vec3 c) { c *= c; c /= max(strengthOf(c), 1e-4); return max(mix(vec3(luminance(c)), c, 1.25), 0.0); }
-
-#ifdef READS_LAMPS
-uniform usampler3D lampsA, lampsB;
-uvec4 lampsOf(ivec3 v) { return !inVoxels(v) ? uvec4(0u) : (frameCounter & 1) == 0 ? texelFetch(lampsA, v, 0) : texelFetch(lampsB, v, 0); }
-#endif
 
 // --- the probes, one to 2 x 2 x 2 blocks. Each keeps the light from six sides (six layers of the image, +x -x
 // +y -y +z -z), at a place that hangs on the world, so that nothing moves in it as you walk.

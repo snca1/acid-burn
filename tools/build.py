@@ -140,10 +140,11 @@ screen("LIGHTSPREAD", "Spread",
     ("spreadReach", "def", 1.0, [.25, .5, .75, 1.0, 1.5, 2.0, 3.0, 5.0], "Reach", "How far a lamp's colour carries before it thins out."),
     num("spreadColour", 1.0, 0, 2, .1, "Colourfulness", "0: white light."))
 screen("LIGHTRAYS", "Voxel rays",
-    ints("rayLamps", 3, [1, 2, 3], "Lamps with shadows", "How many lamps cast shadows on the same spot. Fewer: faster. All other lamps still give soft light."),
+    ints("rayLamps", 127, [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 127], "Lamps with shadows", "How many lamps cast shadows on the same spot. All: every lamp whose light reaches it. Fewer: faster where there are many. The lamps left out still give soft light."),
     num("raySoftness", 0.5, 0, 1, .1, "Shadow softness", "0: as sharp as a knife. Softer edges can show a little grain. Smoothest with Temporal anti-aliasing on."),
     num("rayShadow", 1.0, 0, 1, .1, "Shadow strength"),
     num("rayFill", 0.2, 0, .6, .05, "Light in the shadows", "Only for Voxel rays: with Voxel probes, bounced light fills the shadows."))
+LANG.append("value.rayLamps.127=All")
 screen("LIGHTPROBES", "Voxel probes",
     flag("PROBE_SHADOWS", True, "Hard lamp shadows", "Adds the shadows of Voxel rays, with the settings on that page. Off: soft light only, and faster."),
     num("probeStrength", 1.0, 0, 3, .1, "Bounced light"),
@@ -298,7 +299,7 @@ P["gbuffers_water"] = ("water", (), VF); P["gbuffers_hand_water"] = ("water", ("
 P["dh_terrain"] = ("dh", (), VF); P["dh_water"] = ("dh", ("DH_WATER",), VF); P["dh_generic"] = ("dh", ("DH_GENERIC",), VF)
 P["shadow"] = ("shadow", (), VF)
 P["begin"] = ("state", (), ("csh",)); P["begin1"] = ("fractalclock", (), ("csh",)); P["begin2"] = ("fractal", (), ("csh",))
-P["shadowcomp"] = ("floodfill", (), ("csh",)); P["shadowcomp1"] = ("lamps", (), ("csh",)); P["shadowcomp2"] = ("probes", (), ("csh",))
+P["shadowcomp"] = ("floodfill", (), ("csh",)); P["shadowcomp1"] = ("lamps", (), ("csh",)); P["shadowcomp2"] = ("lamplists", (), ("csh",)); P["shadowcomp3"] = ("probes", (), ("csh",))
 P["prepare"] = ("air", (), ("csh",)); P["prepare1"] = ("dome", (), ("csh",)); P["prepare2"] = ("ambient", (), ("csh",)); P["prepare3"] = ("cloudmap", (), ("csh",))
 P["deferred"] = ("clouds", (), VF); P["deferred1"] = ("corners", (), VF); P["deferred2"] = ("light", (), VF); P["deferred3"] = ("reflect", (), VF)
 P["composite"] = ("fog", (), VF); P["composite1"] = ("translucent", (), VF); P["composite2"] = ("taa", (), VF)

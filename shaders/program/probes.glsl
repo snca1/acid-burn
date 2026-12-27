@@ -49,20 +49,22 @@ vec3 lightOn(vec3 q, ivec3 air, vec3 n, float turn) {
         c += lightColor() * cloudShadow(pos + cameraPosition) * ndl * lit * 0.8 * probeSun;
     }
 #endif
-    // one of the lamps it knows, the strong ones more often
-    uvec4 l = lampsOf(air);
-    vec4 w = vec4(0.0);
-    for (int i = 0; i < 4 && l[i] != 0u; ++i) { ivec3 b = lampBox(l[i]); w[i] = lampWeight(strengthOf(colourOf(voxelAt(b))), length(vec3(b) + 0.5 - q)); }
-    float all_ = w.x + w.y + w.z + w.w, r = turn * all_;
-    if (all_ > 0.0) {
-        int i = 0;
-        while (i < 3 && r > w[i]) { r -= w[i]; ++i; }
-        if (w[i] > 0.0) {
-            ivec3 b = lampBox(l[i]);
-            vec3 to = vec3(b) + 0.5 - q, own = colourOf(voxelAt(b));
-            float d = length(to), level = clamp(strengthOf(own) - (d - 0.5) / 15.0, 0.0, 1.0);
-            c += lampHue(own) * lampLevel(level) * min(all_ / w[i], 4.0) * (0.25 + 0.75 * max(dot(n, to) / d, 0.0)) * wayTo(q, vec3(b) + 0.5) * torchStrength;
-        }
+    // one of the lamps that reach it, the strong ones more often
+    int list = listCell(air >> 2), many = int(lists[list]);
+    float all_ = 0.0, w = 0.0, r = turn;
+    uint one = 0u;
+    for (int i = 1; i <= many; ++i) {
+        uint e = lists[list + i];
+        float l = lampLevel(clamp(levelAt(entryLevel(e), length(vec3(entryBox(e)) + 0.5 - q)), 0.0, 1.0));
+        if (l <= 0.0) continue;
+        all_ += l;
+        // (each takes the place of the one before as often as it should; what is left of the random number serves again)
+        float p = l / all_;
+        if (r < p) { one = e; w = l; r /= p; } else r = (r - p) / (1.0 - p);
+    }
+    if (w > 0.0) {
+        vec3 b = vec3(entryBox(one)) + 0.5, to = b - q;
+        c += lampHue(colourOf(voxelAt(entryBox(one)))) * w * min(all_ / w, 4.0) * (0.25 + 0.75 * max(dot(n, to) / length(to), 0.0)) * wayTo(q, b) * torchStrength;
     }
     // and what has bounced here before
     ivec3 world = air + boxCorner() >> 1;

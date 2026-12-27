@@ -19,42 +19,57 @@ float glintOf(vec3 n, vec3 v, vec3 l, float rough, float f0) {
 }
 
 #if defined VOXEL_LIGHT && defined HARD_LAMPS
-// Lamps that cast shadows. The game says how bright a place is; which part of that comes from which lamp, and
-// whether it gets here, the box of voxels says. (soft: the light without a direction, a: how far the box reaches)
-vec3 hardLamps(vec3 q, vec3 n, float much, vec3 soft, float turn, bool plant) {
-    uvec4 l = lampsOf(ivec3(floor(q + n * 0.45)));
-    if (l.x == 0u) return soft;
-    vec4 w = vec4(0.0);
-    vec3 at[4], hue[4];
-    for (int i = 0; i < 4 && l[i] != 0u; ++i) {
-        ivec3 b = lampBox(l[i]);
-        uint x = voxelAt(b);
-        vec3 c = colourOf(x);
-        // (a point of it, another for each pixel and frame: that makes the shadow's edge soft)
-        vec3 r = fract(turn * vec3(1.0, 7.31, 13.7) + vec3(0.0, 0.41, 0.73)) - 0.5;
-        at[i] = vec3(b) + 0.5 + r * raySoftness * (isFull(x) || kindOf(x) == kLava ? 0.9 : 0.35);
-        hue[i] = lampHue(c);
-        w[i] = lampWeight(strengthOf(c), length(vec3(b) + 0.5 - q));
-    }
-    // The weakest that is known counts nothing, and the others only by how much they are stronger: so nothing jumps
-    // where the next block knows another one, and a lake of lava has no shadow of just four of its blocks
-    float all_ = w.x + w.y + w.z + w.w, least = min(w.x, min(w.y, min(w.z, w.w))), rest = all_;
-#if rayLamps < 3
-    float s0 = max(max(w.x, w.y), max(w.z, w.w)), lo = min(max(w.x, w.y), max(w.z, w.w)), hi = max(min(w.x, w.y), min(w.z, w.w));
-    least = max(least, rayLamps == 1 ? max(lo, hi) : min(lo, hi));
+// Lamps that cast shadows: all that reach this place, or the rayLamps strongest. Each gives what the game's light
+// would be if it were alone, and never more than the game says there is (map: the light map's 0..1), where it is seen.
+// (soft: the light without a direction)
+vec3 hardLamps(vec3 q, vec3 n, float map, vec3 soft, float turn, bool plant) {
+    ivec3 cell = ivec3(floor(q + n * 0.05));
+    if (!inVoxels(cell)) return soft;
+    int list = listCell(cell >> 2), many = int(lists[list]);
+    float all_ = 0.0, least = 0.0;
+#if rayLamps < 127
+    // The strongest that is left out counts nothing, and the others only by how much they are stronger: so nothing
+    // jumps where another one takes its place
+    float top[rayLamps + 1];
+    for (int k = 0; k <= rayLamps; ++k) top[k] = 0.0;
 #endif
-    if (all_ <= 1e-7) return soft;
+    for (int i = 1; i <= many; ++i) {
+        uint e = lists[list + i];
+        float w = lampLevel(clamp(levelAt(entryLevel(e), length(vec3(entryBox(e)) + 0.5 - q)), 0.0, map));
+        all_ += w;
+#if rayLamps < 127
+        for (int k = 0; k <= rayLamps; ++k) if (w > top[k]) { float t = top[k]; top[k] = w; w = t; }
+#endif
+    }
+#if rayLamps < 127
+    least = top[rayLamps];
+#endif
+    if (all_ <= 1e-6) return soft;
+    // (a point of the lamp, another for each pixel and frame: that makes the shadow's edge soft)
+    vec3 r = (fract(turn * vec3(1.0, 7.31, 13.7) + vec3(0.0, 0.41, 0.73)) - 0.5) * raySoftness;
     vec3 sum = vec3(0.0), from = q + n * 0.06;
-    for (int i = 0; i < 4; ++i) {
-        float own = w[i] - least;
+    float rest = all_, seen = 0.0, most = 0.0;
+    for (int i = 1; i <= many; ++i) {
+        uint e = lists[list + i];
+        ivec3 b = entryBox(e);
+        vec3 mid = vec3(b) + 0.5;
+        float own = lampLevel(clamp(levelAt(entryLevel(e), length(mid - q)), 0.0, map)) - least;
         if (own <= all_ * 0.002) continue;
+        own *= 1.0 - 0.8 * entryLake(e);  // (the rest of it is soft)
         rest -= own;
-        vec3 to = at[i] - from;
+        uint x = voxelAt(b);
+        vec3 at = mid + r * (isFull(x) || kindOf(x) == kLava ? 0.9 : 0.35), to = at - from;
         float facing = plant ? 0.8 : dot(n, to) / max(length(to), 1e-3);
         if (facing <= 0.0) continue;
-        sum += hue[i] * own * min(0.45 + 0.8 * facing, 1.15) * smoothstep(0.0, 0.08, facing) * wayTo(from, at[i]);
+        vec3 way = wayTo(from, at);
+        float gets = own * strengthOf(way);
+        if (gets <= 0.0) continue;
+        seen += gets; most = max(most, gets);
+        sum += lampHue(colourOf(x)) * own * way * min(0.45 + 0.8 * facing, 1.15) * smoothstep(0.0, 0.08, facing);
     }
-    vec3 hard = (sum * much * 1.15 + soft * rest) / all_;
+    // Many lamps are brighter than one, but at most twice as bright: the game's light does not add up at all
+    if (seen > 0.0) { float n = seen / most; sum *= (2.0 - exp(1.0 - n)) / n; }
+    vec3 hard = sum * 1.15 + soft * max(rest, 0.0) / all_;
     #ifdef PROBES
     return mix(soft, mix(hard, soft, 0.07), rayShadow);  // (the probes light the shadows)
     #else
@@ -75,7 +90,7 @@ vec3 lampsAt(vec3 pos, vec3 n, float map, float turn, bool plant) {
     hue = mix(vec3(luminance(hue)), hue, 1.25 * spreadColour);
     c = mix(c, max(hue, 0.0) * much * 1.15, smoothstep(0.0002, 0.004, peak) * f.a);
     #if defined VOXEL_LIGHT && defined HARD_LAMPS
-    if (f.a > 0.0 && map > 0.01) c = mix(c, hardLamps(boxOf(still), n, much, c, turn, plant), f.a);
+    if (f.a > 0.0 && map > 0.01) c = mix(c, hardLamps(boxOf(still), n, map, c, turn, plant), f.a);
     #endif
     #ifdef GLOWING_ORES
     // (light the game knows nothing about: what ores send out. Only where no lamp reaches)

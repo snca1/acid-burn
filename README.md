@@ -12,14 +12,12 @@ MX Bikes pack this is based on) on top of it. The photos don't do a justice as e
 | ![Lush cave](screenshots/lush-cave.jpg)<br>Lush cave | ![Glowing ores](screenshots/ores.jpg)<br>Glowing ores |
 | ![The Nether](screenshots/nether.jpg)<br>The Nether | ![The End](screenshots/end.jpg)<br>The End |
 
-Taken in the game (Minecraft 26.4.1) with the default settings.
+Taken in the game with the default settings.
 
 **Install:** put `Acid Burn.zip` in the instance's `shaderpacks` folder, then Options > Video Settings >
-Shader Packs. It needs a graphics card with OpenGL 4.3 (so no Macs). OptiFine can't run it. Made and played on Minecraft
-26.4.1 with Iris 1.12.5; older versions of both are untested.
+Shader Packs.
 
-For all the potion effects, also put `acidburn-helper-*.jar` into `mods` beside Iris (optional, see below). One jar for
-Minecraft 1.20.1 and newer on Fabric or Quilt, and 1.21.1 and newer on NeoForge.
+For all the potion effects, also put `acidburn-helper-*.jar` into `mods` beside Iris (optional, see below).
 
 Distant Horizons is supported: its far land and water get the same light, patterns, haze and reflections. It
 casts no shadows (it lies past the shadow map), and the pack draws its own clouds instead of its.
@@ -48,7 +46,7 @@ works on top of it. Subtle is the default; Acid is exactly what the sliders say.
 | Sky, volumetric clouds, stars, the sky's tiling | `lib/sky.glsl`, `lib/skyview.glsl`, `lib/cloudlight.glsl` |
 | Sun, soft rainbow-edged shadows, caustics, stained glass light | `lib/shadow.glsl`, `lib/lighting.glsl` |
 | Coloured block light that spreads round corners | `lib/voxel.glsl`, `program/floodfill.glsl` |
-| Hard lamp shadows (Voxel rays) | `lib/voxel.glsl`, `program/lamps.glsl`, `hardLamps` in `lib/lighting.glsl` |
+| Hard lamp shadows (Voxel rays) | `lib/voxel.glsl`, `program/lamps.glsl`, `program/lamplists.glsl`, `hardLamps` in `lib/lighting.glsl` |
 | Global illumination (Voxel probes) | `lib/voxel.glsl`, `program/probes.glsl` |
 | Reflections, puddles, water, oil film | `program/reflect.glsl`, `program/translucent.glsl`, `lib/film.glsl` |
 | Fog with sun rays; under water, shafts of light in the colours of the oil film | `program/fog.glsl`, `lib/film.glsl` |
@@ -59,7 +57,7 @@ labPBR resource packs work (normals, smoothness, metals, glow; Relief for parall
 
 **Changing it:** edit `shaders/program` and `shaders/lib`, then run `python tools/build.py`. It writes the
 settings, menus and the small files in `world0`, `world-1` and `world1` (don't edit those), and zips the
-pack into `dist`. `python tools/check.py` (needs `pip install moderngl`) compiles everything without starting the game
+pack into `dist`. `python tools/check.py` compiles everything without starting the game
 (add `+DISTANT_HORIZONS` to check it that way too).
 
 The patterns, tracers, sky and lighting come from MXB Acid. No code comes from another Minecraft pack. Well-known published
@@ -86,7 +84,7 @@ Voxel probes, every other profile Spread.
 | | Good | Bad |
 |---|---|---|
 | **Spread** | Fastest. Soft, goes round corners | No shadows |
-| **Voxel rays** | Up to three lamps cast hard shadows on each spot, in their own colours | Only whole blocks cast them. Slower on large screens |
+| **Voxel rays** | Every lamp whose light reaches a spot casts hard shadows there, in its own colour. Lamps with shadows can limit how many | Only whole blocks cast them. Slower on large screens |
 | **Voxel probes** | Light bounces between blocks, sunlight fills rooms, lava glows from far away. Hard shadows too, if you like | Slowest. Light takes about a second to follow a change |
 
 ## Glowing ores
@@ -115,14 +113,12 @@ Iris itself only tells shaders about night vision, blindness, darkness and invis
 (`acidburn-helper-*.jar`, goes into `mods` beside Iris) passes on all of them with their levels, as `acidEffects0..9`.
 Without it the pack works as before, with those four at level I.
 
-The helper never refers to the game directly, so one jar fits many versions. It was started and checked with every effect on
-Fabric 26.4.1 and NeoForge 1.21.1 and 1.21.8, and with a stand-in for Iris on Fabric 1.21.6 and 1.21.11. It should work on the versions around those, from
-Minecraft 1.20.1 and Iris 1.7 on, but they are untested. If it can't read a version, it says so in the log and changes nothing.
+The helper never refers to the game directly, so one jar fits many versions. If it can't read a version, it says so in the log and changes nothing.
 
 - Settings: Acid > Potion effects. "Try one" shows an effect without drinking anything.
 - What each effect does: the table in `tools/effects.py`. Their patterns and colours: `shaders/lib/effects.glsl`; the waves: `program/melt.glsl`.
 - After changing the table: `python tools/build.py`. After changing the *names* in it, or the mod, also
-  `python tools/build_mod.py <PrismLauncher folder> "<instance>"` (needs only Prism's own Java and jars).
+  `python tools/build_mod.py <PrismLauncher folder> "<instance>"`.
 
 ## Licence
 

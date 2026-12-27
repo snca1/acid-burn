@@ -1,4 +1,4 @@
 #version 430 compatibility
 #define DIM_OVERWORLD
 #define CSH
-#include "/program/probes.glsl"
+#include "/program/lamplists.glsl"
