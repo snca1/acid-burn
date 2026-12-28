@@ -4,4 +4,5 @@ __pycache__/
 
 # only on the author's computer
 tools/
+mod/
 tests/

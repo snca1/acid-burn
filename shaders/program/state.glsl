@@ -7,7 +7,7 @@
 layout(local_size_x = 1) in;
 const ivec3 workGroups = ivec3(1, 1, 1);
 float follow(float now, float to, float up, float down, float dt) { return mix(now, to, 1.0 - exp(-dt / (to > now ? up : down))); }
-// the potion effects on you: their levels come from the companion mod (mod/); without it Iris only knows about four
+// the potion effects on you: their levels come from the companion mod (acidburn-helper); without it Iris only knows about four
 uniform vec4 acidEffects0, acidEffects1, acidEffects2, acidEffects3, acidEffects4, acidEffects5, acidEffects6, acidEffects7, acidEffects8, acidEffects9;
 uniform float acidEffectsMod;
 uniform bool is_invisible;
