@@ -1,8 +1,9 @@
 # Acid Burn
 
 <img src="screenshots/ab_icon.jpg" width="200" align="left" alt="Acid Burn Icon">
-A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything. This is AI assisted. 
-<br clear="left"/>
+A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything.
+<br clear="left"/><br>
+
 ![Sunset over a cherry grove](screenshots/sunset.jpg)
 
 | | |
