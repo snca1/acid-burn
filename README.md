@@ -34,7 +34,7 @@ The same pack with **Look** changed, from the full effect down to only the light
 2. Put `Acid Burn.zip` in that folder. Don't unzip it.
 3. Pick **Acid Burn** in the list and click **Apply**.
 
-Optional: put `acidburn-helper-*.jar` in your `mods` folder to give every potion its own look.
+Optional: put the **Shader Potion Effects** mod in your `mods` folder to give every potion its own look.
 
 > **Warning:** everything moves and shifts colour. Don't use this pack if you have photosensitive epilepsy, or if moving
 > patterns or flicker make you ill.
