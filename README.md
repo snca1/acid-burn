@@ -1,6 +1,6 @@
 # Acid Burn
 
-This is an AI assisted prototype. A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything.
+This is AI assisted. A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything.
 
 ![Sunset over a cherry grove](screenshots/sunset.jpg)
 
