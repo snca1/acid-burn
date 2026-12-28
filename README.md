@@ -1,7 +1,7 @@
 # Acid Burn
 
 <img src="screenshots/ab_icon.jpg" width="200" align="left" alt="Acid Burn Icon">
-A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything.
+A psychedelic Minecraft shaderpack: a full lighting pack with wild effects and lots of features - based on my MXB Acid shaderpack for MX Bikes. The photos don't do a justice as everything is animated, and I mean everything. Although agentic coding was used to engineer the effects in this pack, every detail was meticulously refined until the resulting effect was convincing, accurate, and immersive. This shaderpack has a look and feel like no other, and is not meant to promote any behavior only to represent my artistic vision I had for this. 
 <br clear="left"/><br>
 
 ![Sunset over a cherry grove](screenshots/sunset.jpg)
@@ -63,8 +63,8 @@ Click **Shader Pack Settings** in the same menu. These four matter most:
 - **A breathing world**: land, plants and textures sway and swim
 - **Tracers**: rainbow afterimages that follow what moves
 - **Melting view**, stronger when you fall or get hurt
-- **Biome moods**: every biome has its own colours, fog and floating lights
-- **Living nether portals** you can see through, that ripple, bend what's behind them and take the colours of the Nether biome they're in
+- **Biome moods**: every biome has its own look and feel
+- **Living nether portals** you can see through that ripple, bend what's behind them and take the colours of the Nether biome they're in
 - **End portals** that open onto a deep field of stars and tiny galaxies
 - **Potion effects** with their own patterns and colours
 - **Water** that ripples, reflects and breathes, with glowing light below
