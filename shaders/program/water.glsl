@@ -32,6 +32,7 @@ flat out vec4 opening, sprite;
 out float stands;  // how far a portal's skin has moved here
 out vec2 uv, lm;
 out vec3 pos, nrm;
+out vec3 moved;  // how far the land's breath has carried it
 out vec4 tint;
 flat out int id;
 void main() {
@@ -58,6 +59,7 @@ void main() {
 #ifndef GB_HAND
     go = swellAt(pos);
 #endif
+    moved = go;
     gl_Position = gl_ProjectionMatrix * (gbufferModelView * vec4(pos + go, 1.0));
     gl_Position.xy += jitter * 2.0 * gl_Position.w;
 }
@@ -78,6 +80,7 @@ in float stands;
 flat in vec4 opening, sprite;  // sprite: a portal's texture in the atlas: its middle, half its size
 in vec2 uv, lm;
 in vec3 pos, nrm;
+in vec3 moved;
 in vec4 tint;
 flat in int id;
 /* RENDERTARGETS: 0,2,4 */
@@ -156,7 +159,8 @@ void main() {
         Pattern p = patternOn(pos, flat_, uv, false, true, amount, push);
         t = vec4(p.hue, p.line, p.wave, amount);
     }
-    vec3 lit = litSurface(s, t, pos, vec4(0.0, 0.0, 0.0, 1.0), pixelNoise());
+    // (lit where it really is: the shadow map moves too, and from its resting place the ice would lie in its own shadow)
+    vec3 lit = litSurface(s, t, pos + moved, vec4(0.0, 0.0, 0.0, 1.0), pixelNoise());
     if (id == 10014) {
         // a portal is all pattern
         lit = s.albedo * 1.2 + rainbow(t.r) * (0.10 + 0.9 * waveOf(t.b)) * min(t.a, 1.0) * 0.55 + rainbow(t.r + 0.4) * t.g * min(t.a, 1.0) * 0.8;
